@@ -482,8 +482,13 @@ cabecera_ugr <- div(
           tags$span(style = "color: var(--ugr-gold); font-weight: 600;",
                     "Matem\u00e1tica, Estad\u00edstica y Medicina con R")),
         br(),
-        tags$span(style = "color:#cbd5e1;",
-          "Coautores: Pedro Jes\u00fas Femia Marzo, Miguel \u00c1ngel Montero Alonso y Juan Manuel Melchor Rodr\u00edguez")
+        tags$span(style = "color:#cbd5e1;", "Coautores:"),
+        br(),
+        tags$span(style = "color:#cbd5e1;", "Pedro Jes\u00fas Femia Marzo"),
+        br(),
+        tags$span(style = "color:#cbd5e1;", "Miguel \u00c1ngel Montero Alonso"),
+        br(),
+        tags$span(style = "color:#cbd5e1;", "Juan Manuel Melchor Rodr\u00edguez")
       )
     ),
     column(
@@ -1352,13 +1357,18 @@ server <- function(input, output, session) {
 
   output$ui_surv_event <- renderUI({
     df <- datos()
-    bin <- names(df)[vapply(df, function(v) {
+    num01 <- names(df)[vapply(df, function(v) {
       is.numeric(v) && all(stats::na.omit(v) %in% c(0, 1))
     }, logical(1))]
-    if (!length(bin)) bin <- c(vars_num_con_cat(df), names(df)[1])[1]
+    bin_fac <- names(df)[vapply(df, function(v) {
+      (is.factor(v) || is.character(v)) &&
+        length(unique(stats::na.omit(v))) == 2
+    }, logical(1))]
+    cand <- unique(c(num01, bin_fac))
+    if (!length(cand)) cand <- c(vars_num_con_cat(df), names(df)[1])[1]
     selectInput("surv_event", "Variable de evento (1 = evento, 0 = censurado)",
-      choices = bin,
-      selected = if ("evento_osteo" %in% bin) "evento_osteo" else bin[1])
+      choices = cand,
+      selected = if ("evento_osteo" %in% cand) "evento_osteo" else cand[1])
   })
 
   output$ui_surv_group <- renderUI({
@@ -2032,12 +2042,10 @@ server <- function(input, output, session) {
       need(input$surv_event %in% names(df), "Variable de evento no valida.")
     )
     tiempo <- df[[input$surv_time]]
-    evento <- df[[input$surv_event]]
-    validate(need(
-      is.numeric(evento) && all(unique(stats::na.omit(evento)) %in% c(0, 1)),
-      "La variable de evento debe ser binaria (0/1)."))
+    evento <- como_binario(df[[input$surv_event]])
 
     tipo <- input$surv_tipo
+    ev_code <- event_code(df, input$surv_event)
 
     if (tipo %in% c("km", "na")) {
       grupo <- NULL
@@ -2047,13 +2055,16 @@ server <- function(input, output, session) {
         grupo_code <- paste0(", group = ", code_var(df, input$surv_group))
       }
       r <- capturar(kaplan_meier(time = tiempo, event = evento, group = grupo,
-                                 metodo = tipo, grf = FALSE, alfa = input$surv_alfa,
+                                 metodo = tipo, figura = input$surv_figura,
+                                 grf = FALSE, alfa = input$surv_alfa,
                                  decs = input$surv_decs))
       code <- paste0("library(BioEstatR)\n",
                      "kaplan_meier(time = ", code_var(df, input$surv_time), ",\n",
-                     "             event = ", code_var(df, input$surv_event),
+                     "             event = ", ev_code,
                      grupo_code, ",\n",
-                     "             metodo = \"", tipo, "\", grf = TRUE, alfa = ",
+                     "             metodo = \"", tipo,
+                     "\", figura = \"", input$surv_figura,
+                     "\", grf = TRUE, alfa = ",
                      input$surv_alfa, ", decs = ", input$surv_decs, ")")
     } else if (identical(tipo, "tabla_vida")) {
       intervalo <- if (isTRUE(input$surv_intervalo > 0)) input$surv_intervalo else NULL
@@ -2062,7 +2073,7 @@ server <- function(input, output, session) {
                                decs = input$surv_decs))
       code <- paste0("library(BioEstatR)\n",
                      "tabla_vida(time = ", code_var(df, input$surv_time), ",\n",
-                     "           event = ", code_var(df, input$surv_event), ",\n",
+                     "           event = ", ev_code, ",\n",
                      "           intervalo = ",
                      if (is.null(intervalo)) "NULL" else intervalo, ",\n",
                      "           grf = TRUE, alfa = ", input$surv_alfa,
@@ -2074,14 +2085,21 @@ server <- function(input, output, session) {
         need(length(covars) > 0, "Seleccione al menos una variable explicativa."),
         need(all(covars %in% names(df)), "Variables explicativas no validas.")
       )
+      df_modelo <- df
+      df_modelo[[".evento."]] <- evento
       form <- stats::as.formula(paste0(
-        "survival::Surv(", input$surv_time, ", ", input$surv_event, ") ~ ",
+        "survival::Surv(", input$surv_time, ", .evento.) ~ ",
         paste(covars, collapse = " + ")))
-      r <- capturar(rcox(form, data = df, plot = input$surv_plot_tipo, grf = FALSE,
-                         alfa = input$surv_alfa, decs = input$surv_decs))
-      code <- paste0("library(BioEstatR)\n",
-                     "rcox(survival::Surv(", input$surv_time, ", ",
-                     input$surv_event, ") ~ ",
+      r <- capturar(rcox(form, data = df_modelo, plot = input$surv_plot_tipo,
+                         grf = FALSE, alfa = input$surv_alfa, decs = input$surv_decs))
+
+      es_factor <- is.factor(df[[input$surv_event]]) || is.character(df[[input$surv_event]])
+      ev_name <- if (es_factor) ".evento_" else input$surv_event
+      conv <- if (es_factor) paste0(
+        "# Convertir el evento a 0/1 (segundo nivel = evento)\n",
+        "datos$.evento_ <- as.integer(datos$", input$surv_event, ") - 1\n") else ""
+      code <- paste0("library(BioEstatR)\n", conv,
+                     "rcox(survival::Surv(", input$surv_time, ", ", ev_name, ") ~ ",
                      paste(covars, collapse = " + "), ", data = datos,\n",
                      "     plot = \"", input$surv_plot_tipo, "\", grf = TRUE, alfa = ",
                      input$surv_alfa, ", decs = ", input$surv_decs, ")")
@@ -2246,6 +2264,25 @@ graf_normal <- function(x, nombre) {
   stats::qqline(x, col = "#dc3545", lwd = 2)
 }
 
+# Convierte una variable binaria (numerica 0/1 o factor de 2 niveles) a 0/1.
+# El segundo nivel del factor se considera el evento (1).
+como_binario <- function(v) {
+  v <- stats::na.omit(v)
+  if (is.numeric(v)) return(as.numeric(v))
+  v <- as.factor(v)
+  if (nlevels(v) != 2) stop("La variable de evento debe ser binaria.")
+  as.integer(v == levels(v)[2])
+}
+
+# Expresion de codigo R para referenciar la variable de evento.
+event_code <- function(df, var) {
+  if (is.factor(df[[var]]) || is.character(df[[var]])) {
+    paste0("as.integer(datos$", var, ") - 1")
+  } else {
+    paste0("datos$", var)
+  }
+}
+
 # Dibuja el grafico de supervivencia en el dispositivo grafico activo.
 # La salida de texto (cat) de las funciones del paquete se descarta; solo
 # interesa el grafico. Se usa tanto en renderPlot como en las descargas.
@@ -2253,22 +2290,27 @@ dibujar_supervivencia <- function(df, tiempo_var, evento_var, tipo,
                                   grupo_var = "", intervalo = 0,
                                   covar_vars = NULL, figura = "supervivencia",
                                   plot_tipo = "both", alfa = 0.05, decs = 3) {
+  tiempo <- df[[tiempo_var]]
+  evento <- como_binario(df[[evento_var]])
   capture.output({
     if (tipo %in% c("km", "na")) {
       grupo <- NULL
       if (nzchar(grupo_var)) grupo <- droplevels(as.factor(df[[grupo_var]]))
-      kaplan_meier(time = df[[tiempo_var]], event = df[[evento_var]],
+      kaplan_meier(time = tiempo, event = evento,
                    group = grupo, metodo = tipo, figura = figura, grf = TRUE,
                    alfa = alfa, decs = decs)
     } else if (identical(tipo, "tabla_vida")) {
       interv <- if (isTRUE(intervalo > 0)) intervalo else NULL
-      tabla_vida(time = df[[tiempo_var]], event = df[[evento_var]],
+      tabla_vida(time = tiempo, event = evento,
                  intervalo = interv, grf = TRUE, alfa = alfa, decs = decs)
     } else {
+      df_modelo <- df
+      df_modelo[[".evento."]] <- evento
       form <- stats::as.formula(paste0(
-        "survival::Surv(", tiempo_var, ", ", evento_var, ") ~ ",
+        "survival::Surv(", tiempo_var, ", .evento.) ~ ",
         paste(covar_vars, collapse = " + ")))
-      rcox(form, data = df, plot = plot_tipo, grf = TRUE, alfa = alfa, decs = decs)
+      rcox(form, data = df_modelo, plot = plot_tipo, grf = TRUE,
+           alfa = alfa, decs = decs)
     }
   })
   invisible(NULL)
