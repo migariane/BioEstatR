@@ -1,8 +1,11 @@
 # Datos sobre pacientes diabeticos
 
-Archivo de datos con informacion sobre algunas variables antropometricas
-denigraficas y clinicas de un conjunto de 94 diabeticos (por
-compatibilidad se omiten acentos y caracteres no anglosajones)
+Archivo de datos con informacion sobre variables antropometricas,
+demograficas y clinicas de un conjunto de 94 pacientes diabeticos,
+ademas de dos variables de tiempo hasta el evento para el analisis de
+supervivencia relacionadas con el desarrollo de osteoporosis en el
+cuello del femur. (Por compatibilidad se omiten acentos y caracteres no
+anglosajones en la documentacion).
 
 ## Usage
 
@@ -12,11 +15,11 @@ osteo
 
 ## Format
 
-data frame con 27 variables y 94 casos:
+data frame con 29 variables y 94 casos:
 
 - num:
 
-  numero de historia,
+  numero de historia
 
 - edad:
 
@@ -44,7 +47,7 @@ data frame con 27 variables y 94 casos:
 
 - tevol:
 
-  tiempo de evolucion de la enfermedad, en anos
+  tiempo de evolucion de la enfermedad (diabetes), en anos
 
 - tabaco:
 
@@ -52,7 +55,7 @@ data frame con 27 variables y 94 casos:
 
 - alcohol:
 
-  variable binaria, indicadora de si el paciente bebe alcohol o no
+  variable categorica, indicadora del consumo de alcohol
 
 - ingca:
 
@@ -106,9 +109,9 @@ data frame con 27 variables y 94 casos:
 
 - szl24:
 
-  densidad de masa osea tipificada en l24
+  densidad de masa osea tipificada en L2-L4
 
-- szl24:
+- sztri:
 
   densidad de masa osea tipificada en el triangulo de Ward
 
@@ -122,18 +125,44 @@ data frame con 27 variables y 94 casos:
 
 - osteo_tri:
 
-  presencia de osteoporosis en el triangulo
+  presencia de osteoporosis en el triangulo de Ward
+
+- tiempo_osteo:
+
+  tiempo de seguimiento (anos) hasta el desarrollo de osteoporosis en el
+  cuello del femur o hasta la censura
+
+- evento_osteo:
+
+  indicador de evento: 1 = osteoporosis desarrollada en el cuello del
+  femur, 0 = censurado
 
 ## Source
 
 <http://www.ugr.es/local/bioest/osteo.RData>
+
+## Details
+
+Las variables `tiempo_osteo` y `evento_osteo` se han simulado con fines
+docentes (semilla reproducible) para ilustrar el analisis de
+supervivencia. El estado del evento es coherente con el indicador
+prevalente `osteo_cue`. El tiempo hasta el evento se genera de modo que
+el riesgo de osteoporosis aumente con la edad y la HbA1c y disminuya con
+el T-score del cuello del femur (`szcue`), una estructura compatible con
+el modelo de riesgos proporcionales de Cox.
+
+## See also
+
+[`kaplan_meier`](https://migariane.github.io/BioEstatR/reference/kaplan_meier.md),
+[`tabla_vida`](https://migariane.github.io/BioEstatR/reference/tabla_vida.md),
+[`rcox`](https://migariane.github.io/BioEstatR/reference/rcox.md)
 
 ## Examples
 
 ``` r
 data(osteo)
 dim(osteo)
-#> [1] 94 27
+#> [1] 94 29
 head(osteo)
 #>   num edad grupo_edad   sexo peso talla      imc tevol tabaco  alcohol
 #> 1   1   23       < 25 Hombre 72.3   175 23.60816     2     Sí Moderado
@@ -149,13 +178,13 @@ head(osteo)
 #> 4 Insuficiente    Sí  Leve    No Grave   8.2 8.3 3.2 0.99   NA   NA     NA
 #> 5   Suficiente    Sí    No    No    No   9.7 9.5 3.7 0.86  3.1 49.8   35.7
 #> 6   Suficiente    Sí    No    No    No   8.4 9.9 4.7 0.80  1.1 59.9   38.3
-#>   szl24 sztri szcue osteo_cue osteo_tri
-#> 1  1.07  0.55  1.44        No        No
-#> 2  0.83 -1.62 -0.93        No        No
-#> 3  0.83 -1.28 -0.07        No        No
-#> 4  0.72 -1.11 -2.07        Sí        No
-#> 5  0.56 -1.68 -3.10        Sí        No
-#> 6  0.92  2.05  0.35        No        No
+#>   szl24 sztri szcue osteo_cue osteo_tri tiempo_osteo evento_osteo
+#> 1  1.07  0.55  1.44        No        No         27.0            0
+#> 2  0.83 -1.62 -0.93        No        No         16.6            0
+#> 3  0.83 -1.28 -0.07        No        No         14.1            0
+#> 4  0.72 -1.11 -2.07        Sí        No          1.8            1
+#> 5  0.56 -1.68 -3.10        Sí        No          1.0            1
+#> 6  0.92  2.05  0.35        No        No         19.4            0
 
 # Descriptiva de una variable cuantitativa
 grps(x = osteo$imc)
@@ -167,4 +196,11 @@ grps(x = osteo$imc, f = osteo$osteo_cue, grf = FALSE)
 #>     n  media    dt
 #> No 70 24.451 4.013
 #> Sí 24 22.372 2.264
+
+# Analisis de supervivencia: tiempo hasta osteoporosis en cuello de femur
+if (FALSE) { # \dontrun{
+kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo,
+             group = osteo$sexo)
+rcox(survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc, data = osteo)
+} # }
 ```

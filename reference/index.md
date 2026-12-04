@@ -68,6 +68,17 @@ Rutinas de estadistica descriptiva
 - [`rlogitm()`](https://migariane.github.io/BioEstatR/reference/rlogitm.md)
   : Regresion logistica multiple
 
+## Analisis de supervivencia
+
+Tiempo hasta el evento, censura y riesgos proporcionales
+
+- [`kaplan_meier()`](https://migariane.github.io/BioEstatR/reference/kaplan_meier.md)
+  : Analisis de supervivencia de Kaplan-Meier (con Nelson-Aalen)
+- [`tabla_vida()`](https://migariane.github.io/BioEstatR/reference/tabla_vida.md)
+  : Tabla de vida (actuarial)
+- [`rcox()`](https://migariane.github.io/BioEstatR/reference/rcox.md) :
+  Regresion de riesgos proporcionales de Cox
+
 ## Tamano de muestra
 
 - [`nm()`](https://migariane.github.io/BioEstatR/reference/nm.md) :

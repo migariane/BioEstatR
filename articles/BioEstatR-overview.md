@@ -34,6 +34,11 @@ en sus casos frontera) y se ha mejorado la robustez de `rls`, `rlm` y
 En la versión 1.0.3 se incorporan tres funciones nuevas de análisis
 descriptivo: `descriptiva`, `forma` y `posicion`.
 
+En la versión 1.1.0 se incorporan tres funciones de análisis de
+supervivencia (`kaplan_meier`, `tabla_vida` y `rcox`) y, en la base de
+datos `osteo`, dos variables de tiempo hasta el evento (`tiempo_osteo` y
+`evento_osteo`).
+
 ## Uso
 
 ### Análisis descriptivo
@@ -368,6 +373,168 @@ rlogitm(osteo_cue ~ imc + edad + tevol, data = osteo, grf=T)
 ```
 
 ![](BioEstatR-overview_files/figure-html/rlogitm-1.png)
+
+### Análisis de supervivencia
+
+El análisis de supervivencia estudia el tiempo hasta un evento teniendo
+en cuenta la censura. El conjunto `osteo` incorpora las variables
+`tiempo_osteo` (tiempo de seguimiento, en años) y `evento_osteo` (1 =
+osteoporosis desarrollada en el cuello del fémur, 0 = censurado).
+
+#### Kaplan-Meier y Nelson-Aalen
+
+`kaplan_meier` estima la función de supervivencia de Kaplan-Meier y la
+incidencia acumulada a partir del riesgo acumulado de Nelson-Aalen, con
+la mediana de supervivencia y el contraste log-rank si se indica un
+factor de agrupación.
+
+``` r
+kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo,
+             group = osteo$sexo, grf = FALSE)
+#> 
+#> Análisis de supervivencia de Kaplan-Meier (con Nelson-Aalen) 
+#> ----------------------------------------------------------------
+#> # Información muestral --- 
+#> 
+#>   N total:  94 
+#>   Eventos:  24 
+#>   Censurados:  70 
+#> 
+#> # Distribución por grupo --- 
+#> group
+#> Hombre  Mujer 
+#>     45     49 
+#> 
+#> # Contraste de rangos logarítmicos (log-rank) --- 
+#>   Chi-cuadrado = 0.066, gl = 1, p = 0.797
+#> 
+#> # Mediana de supervivencia --- 
+#>   grupo      mediana
+#>  Hombre No alcanzada
+#>   Mujer No alcanzada
+#> 
+#> # Tabla de supervivencia (Kaplan-Meier y Nelson-Aalen) --- 
+#>  tiempo riesgo eventos censuras superv    ee ic_inf ic_sup na_cum inc_acum
+#>     1.0     45       3        0  0.933 0.037  0.863  1.000  0.067    0.067
+#>     1.1     42       1        0  0.911 0.042  0.832  0.998  0.090    0.089
+#>     1.6     41       1        0  0.889 0.047  0.802  0.986  0.115    0.111
+#>     1.8     40       3        0  0.822 0.057  0.718  0.942  0.190    0.178
+#>     3.4     37       1        0  0.800 0.060  0.691  0.926  0.217    0.200
+#>     6.0     36       1        0  0.778 0.062  0.665  0.909  0.245    0.222
+#>     9.6     31       1        4  0.753 0.065  0.636  0.891  0.277    0.247
+#>    17.0     20       1       10  0.715 0.072  0.587  0.870  0.327    0.285
+#>     1.0     49       5        0  0.898 0.043  0.817  0.987  0.102    0.102
+#>     2.0     44       1        0  0.878 0.047  0.790  0.974  0.125    0.122
+#>     2.1     43       1        0  0.857 0.050  0.765  0.961  0.148    0.143
+#>     2.9     42       1        0  0.837 0.053  0.739  0.947  0.172    0.163
+#>     4.2     41       1        0  0.816 0.055  0.715  0.932  0.196    0.184
+#>     5.8     40       1        0  0.796 0.058  0.691  0.917  0.221    0.204
+#>     6.4     39       1        0  0.776 0.060  0.667  0.902  0.247    0.224
+#>     8.5     38       1        0  0.755 0.061  0.644  0.886  0.273    0.245
+#>   grupo
+#>  Hombre
+#>  Hombre
+#>  Hombre
+#>  Hombre
+#>  Hombre
+#>  Hombre
+#>  Hombre
+#>  Hombre
+#>   Mujer
+#>   Mujer
+#>   Mujer
+#>   Mujer
+#>   Mujer
+#>   Mujer
+#>   Mujer
+#>   Mujer
+```
+
+#### Tabla de vida
+
+`tabla_vida` construye la tabla de vida actuarial por intervalos de
+tiempo, con la probabilidad condicional de evento, la supervivencia
+acumulada, su error estándar de Greenwood y la tasa de incidencia.
+
+``` r
+tabla_vida(time = osteo$tiempo_osteo, event = osteo$evento_osteo, grf = FALSE)
+#> 
+#> Tabla de vida (actuarial) 
+#> ----------------------------------------------------------------
+#> # Información muestral --- 
+#> 
+#>   N total:  94 
+#>   Eventos:  24 
+#>   Censurados:  70 
+#>   Amplitud del intervalo: 3 (10 intervalos)
+#> 
+#> # Tabla de vida actuarial --- 
+#>         intervalo n_inicial censuras eventos n_riesgo     q     p superv    se
+#>  [ 0.000,  3.000)        94        0      16     94.0 0.170 0.830  0.830 0.039
+#>  [ 3.000,  6.000)        78        0       3     78.0 0.038 0.962  0.798 0.041
+#>  [ 6.000,  9.000)        75        2       3     74.0 0.041 0.959  0.766 0.044
+#>  [ 9.000, 12.000)        70       10       1     65.0 0.015 0.985  0.754 0.045
+#>  [12.000, 15.000)        59        7       0     55.5 0.000 1.000  0.754 0.045
+#>  [15.000, 18.000)        52       10       1     47.0 0.021 0.979  0.738 0.046
+#>  [18.000, 21.000)        41       10       0     36.0 0.000 1.000  0.738 0.046
+#>  [21.000, 24.000)        31       11       0     25.5 0.000 1.000  0.738 0.046
+#>  [24.000, 27.000)        20       11       0     14.5 0.000 1.000  0.738 0.046
+#>  [27.000, 30.000)         9        9       0      4.5 0.000 1.000  0.738 0.046
+#>  ic_inf ic_sup hazard
+#>   0.754  0.906  0.057
+#>   0.717  0.879  0.013
+#>   0.680  0.851  0.014
+#>   0.666  0.841  0.005
+#>   0.666  0.841  0.000
+#>   0.647  0.829  0.007
+#>   0.647  0.829  0.000
+#>   0.647  0.829  0.000
+#>   0.647  0.829  0.000
+#>   0.647  0.829  0.000
+#> 
+#> q: probabilidad condicional de evento en el intervalo; p: probabilidad condicional de supervivencia; superv: supervivencia acumulada S(t); se: error estándar de Greenwood; hazard: tasa de incidencia del intervalo (eventos / personas-tiempo).
+```
+
+#### Regresión de Cox
+
+`rcox` ajusta el modelo semiparamétrico de riesgos proporcionales de Cox
+para el ajuste multivariable, con las razones de riesgos (hazard
+ratios), los contrastes globales, la concordancia (C-index) y el
+diagnóstico de riesgos proporcionales (residuos de Schoenfeld).
+
+``` r
+rcox(survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc, data = osteo, grf = FALSE)
+#> 
+#> Regresión de riesgos proporcionales de Cox 
+#> ----------------------------------------------------------------
+#> # Información muestral --- 
+#> 
+#>   N total:  94 
+#>   Eventos:  24 
+#>   Censurados:  70 
+#>   Modelo: survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc
+#> 
+#> Coeficientes del modelo (razón de riesgos (HR))
+#>  Termino Coeficiente    HR HR_inf HR_sup Error_Std      z      sig
+#>     edad       0.039 1.039  0.993  1.088     0.023  1.664  = 0.096
+#>      imc      -0.215 0.807  0.692  0.941     0.078 -2.743  = 0.006
+#> 
+#> # Contrastes globales del modelo --- 
+#>                 Contraste Chi_cuadrado gl        p
+#>  Razón de verosimilitudes        9.531  2  = 0.009
+#>                      Wald        8.410  2  = 0.015
+#>          Score (log-rank)        8.169  2  = 0.017
+#> 
+#> # Capacidad predictiva --- 
+#>   C-index = 0.656 (se = 0.053)
+#>   AIC = 205.027
+#> 
+#> # Contraste de riesgos proporcionales (Schoenfeld) --- 
+#>  Termino Chi_cuadrado gl        p
+#>     edad        0.153  1  = 0.696
+#>      imc        1.186  1  = 0.276
+#>   GLOBAL        1.202  2  = 0.548
+```
 
 ## Intervalos de confianza y tablas de contingencia
 

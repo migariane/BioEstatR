@@ -1,4 +1,4 @@
-# BioEstatR (ver 1.0.3 - 11/2026)
+# BioEstatR (ver 1.1.0 - 12/2026)
 
 ## Biostatistics Routines in R
 
@@ -36,9 +36,10 @@ opciones con el ratón — pensada para prácticas y para estudiantes que no
 programan. Incluye carga de datos propios (CSV/Excel), estadística
 descriptiva, normalidad, pruebas de medias (incluida la **prueba t para
 muestras relacionadas**), proporciones, intervalos de confianza, tablas
-2×2, McNemar, regresión y **estudio de potencia y tamaño muestral**
-(`delta`). Permite ejecutar las pruebas t directamente sobre las
-variables de un `data.frame` cargado y descargar informes en Word.
+2×2, McNemar, regresión, **análisis de supervivencia** (Kaplan-Meier,
+tabla de vida y regresión de Cox) y **estudio de potencia y tamaño
+muestral** (`delta`). Permite ejecutar las pruebas t directamente sobre
+las variables de un `data.frame` cargado y descargar informes en Word.
 Identidad visual de la Universidad de Granada. El código de la
 aplicación está en
 [`shiny/`](https://migariane.github.io/BioEstatR/shiny/).
@@ -77,7 +78,7 @@ puede usar la siguiente estructura:
   title = {BioEstatR: Rutinas de bioestadística},
   author = {Pedro Jesús Femia Marzo & Miguel Ángel Luque Fernández},
   year = {2026},
-  note = {R package version 1.0.3},
+  note = {R package version 1.1.0},
   url = {https://github.com/migariane/BioEstatR},
 }
 ```
@@ -161,6 +162,17 @@ Rutinas de estadistica descriptiva
   : Regresion logistica simple
 - [`rlogitm()`](https://migariane.github.io/BioEstatR/reference/rlogitm.md)
   : Regresion logistica multiple
+
+## Analisis de supervivencia
+
+Tiempo hasta el evento, censura y riesgos proporcionales
+
+- [`kaplan_meier()`](https://migariane.github.io/BioEstatR/reference/kaplan_meier.md)
+  : Analisis de supervivencia de Kaplan-Meier (con Nelson-Aalen)
+- [`tabla_vida()`](https://migariane.github.io/BioEstatR/reference/tabla_vida.md)
+  : Tabla de vida (actuarial)
+- [`rcox()`](https://migariane.github.io/BioEstatR/reference/rcox.md) :
+  Regresion de riesgos proporcionales de Cox
 
 ## Tamano de muestra
 

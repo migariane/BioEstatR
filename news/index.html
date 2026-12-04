@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BioEstatR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,21 @@
 
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.1.0" id="bioestatr-110">BioEstatR 1.1.0<a class="anchor" aria-label="anchor" href="#bioestatr-110"></a></h2>
+<ul><li>Analisis de supervivencia. Tres nuevas funciones para datos de tiempo hasta el evento (con censura):
+<ul><li>
+<code>kaplan_meier</code>: estimador no parametrico de Kaplan-Meier de la funcion de supervivencia, incidencia acumulada a partir del riesgo acumulado de Nelson-Aalen, mediana de supervivencia, intervalos de confianza de Greenwood y, con un factor de agrupacion, el contraste de rangos logaritmicos (log-rank). Incluye graficos de la supervivencia y de la incidencia acumulada.</li>
+<li>
+<code>tabla_vida</code>: tabla de vida actuarial por intervalos de tiempo (sujetos en riesgo, eventos, censuras, probabilidad condicional de evento, supervivencia acumulada, error estandar de Greenwood y tasa de incidencia).</li>
+<li>
+<code>rcox</code>: modelo semiparametrico de riesgos proporcionales de Cox para el ajuste multivariable. Devuelve las razones de riesgos (hazard ratios) con sus intervalos de confianza, los contrastes globales (razon de verosimilitudes, Wald y score), la concordancia (C-index), el AIC y el contraste de riesgos proporcionales (residuos de Schoenfeld), ademas de las curvas de supervivencia basal o ajustadas.</li>
+</ul></li>
+<li>Base de datos <code>osteo</code>: se incorporan dos variables de tiempo hasta el evento, <code>tiempo_osteo</code> (tiempo de seguimiento, en anos) y <code>evento_osteo</code> (indicador de evento), relacionadas con el desarrollo de osteoporosis en el cuello del femur. Se corrigen, ademas, dos erratas de la documentacion (la variable <code>sztri</code> estaba duplicada como <code>szl24</code>).</li>
+<li>Documentacion: referencias clasicas y de referencia para cada procedimiento (Kaplan-Meier, Nelson-Aalen, Greenwood, Mantel, Cox, Cutler-Ederer, etc.).</li>
+<li>La dependencia <code>survival</code> se incorpora a <code>Imports</code>.</li>
+<li>Nueva pestana <strong>Supervivencia</strong> en la aplicacion interactiva Shiny, con Kaplan-Meier (y log-rank), tabla de vida y regresion de Cox.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.0.3" id="bioestatr-103">BioEstatR 1.0.3<a class="anchor" aria-label="anchor" href="#bioestatr-103"></a></h2>
 <ul><li>Nuevas funciones de analisis descriptivo:

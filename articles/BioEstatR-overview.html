@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">BioEstatR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.0.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -58,7 +58,7 @@
                         <h4 data-toc-skip class="author">Pedro Femia
 Marzo, Miguel Angel Luque Fernandez</h4>
             
-            <h4 data-toc-skip class="date">2026-11-27</h4>
+            <h4 data-toc-skip class="date">2026-12-04</h4>
       
 
       <div class="d-none name"><code>BioEstatR-overview.Rmd</code></div>
@@ -98,6 +98,11 @@ completo.</p>
 <p>En la versión 1.0.3 se incorporan tres funciones nuevas de análisis
 descriptivo: <code>descriptiva</code>, <code>forma</code> y
 <code>posicion</code>.</p>
+<p>En la versión 1.1.0 se incorporan tres funciones de análisis de
+supervivencia (<code>kaplan_meier</code>, <code>tabla_vida</code> y
+<code>rcox</code>) y, en la base de datos <code>osteo</code>, dos
+variables de tiempo hasta el evento (<code>tiempo_osteo</code> y
+<code>evento_osteo</code>).</p>
 </div>
 <div class="section level2">
 <h2 id="uso">Uso<a class="anchor" aria-label="anchor" href="#uso"></a>
@@ -427,6 +432,169 @@ veces el rango intercuartílico), de forma coherente con
 <span><span class="co">#&gt; Adding another scale for <span style="color: #00BB00;">x</span>, which will replace the existing scale.</span></span></code></pre></div>
 <p><img src="BioEstatR-overview_files/figure-html/rlogitm-1.png" class="r-plt" alt="" width="700"></p>
 </div>
+<div class="section level3">
+<h3 id="análisis-de-supervivencia">Análisis de supervivencia<a class="anchor" aria-label="anchor" href="#an%C3%A1lisis-de-supervivencia"></a>
+</h3>
+<p>El análisis de supervivencia estudia el tiempo hasta un evento
+teniendo en cuenta la censura. El conjunto <code>osteo</code> incorpora
+las variables <code>tiempo_osteo</code> (tiempo de seguimiento, en años)
+y <code>evento_osteo</code> (1 = osteoporosis desarrollada en el cuello
+del fémur, 0 = censurado).</p>
+<div class="section level4">
+<h4 id="kaplan-meier-y-nelson-aalen">Kaplan-Meier y Nelson-Aalen<a class="anchor" aria-label="anchor" href="#kaplan-meier-y-nelson-aalen"></a>
+</h4>
+<p><code>kaplan_meier</code> estima la función de supervivencia de
+Kaplan-Meier y la incidencia acumulada a partir del riesgo acumulado de
+Nelson-Aalen, con la mediana de supervivencia y el contraste log-rank si
+se indica un factor de agrupación.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/kaplan_meier.html">kaplan_meier</a></span><span class="op">(</span>time <span class="op">=</span> <span class="va">osteo</span><span class="op">$</span><span class="va">tiempo_osteo</span>, event <span class="op">=</span> <span class="va">osteo</span><span class="op">$</span><span class="va">evento_osteo</span>,</span>
+<span>             group <span class="op">=</span> <span class="va">osteo</span><span class="op">$</span><span class="va">sexo</span>, grf <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Análisis de supervivencia de Kaplan-Meier (con Nelson-Aalen) </span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; # Información muestral --- </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   N total:  94 </span></span>
+<span><span class="co">#&gt;   Eventos:  24 </span></span>
+<span><span class="co">#&gt;   Censurados:  70 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # Distribución por grupo --- </span></span>
+<span><span class="co">#&gt; group</span></span>
+<span><span class="co">#&gt; Hombre  Mujer </span></span>
+<span><span class="co">#&gt;     45     49 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # Contraste de rangos logarítmicos (log-rank) --- </span></span>
+<span><span class="co">#&gt;   Chi-cuadrado = 0.066, gl = 1, p = 0.797</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # Mediana de supervivencia --- </span></span>
+<span><span class="co">#&gt;   grupo      mediana</span></span>
+<span><span class="co">#&gt;  Hombre No alcanzada</span></span>
+<span><span class="co">#&gt;   Mujer No alcanzada</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # Tabla de supervivencia (Kaplan-Meier y Nelson-Aalen) --- </span></span>
+<span><span class="co">#&gt;  tiempo riesgo eventos censuras superv    ee ic_inf ic_sup na_cum inc_acum</span></span>
+<span><span class="co">#&gt;     1.0     45       3        0  0.933 0.037  0.863  1.000  0.067    0.067</span></span>
+<span><span class="co">#&gt;     1.1     42       1        0  0.911 0.042  0.832  0.998  0.090    0.089</span></span>
+<span><span class="co">#&gt;     1.6     41       1        0  0.889 0.047  0.802  0.986  0.115    0.111</span></span>
+<span><span class="co">#&gt;     1.8     40       3        0  0.822 0.057  0.718  0.942  0.190    0.178</span></span>
+<span><span class="co">#&gt;     3.4     37       1        0  0.800 0.060  0.691  0.926  0.217    0.200</span></span>
+<span><span class="co">#&gt;     6.0     36       1        0  0.778 0.062  0.665  0.909  0.245    0.222</span></span>
+<span><span class="co">#&gt;     9.6     31       1        4  0.753 0.065  0.636  0.891  0.277    0.247</span></span>
+<span><span class="co">#&gt;    17.0     20       1       10  0.715 0.072  0.587  0.870  0.327    0.285</span></span>
+<span><span class="co">#&gt;     1.0     49       5        0  0.898 0.043  0.817  0.987  0.102    0.102</span></span>
+<span><span class="co">#&gt;     2.0     44       1        0  0.878 0.047  0.790  0.974  0.125    0.122</span></span>
+<span><span class="co">#&gt;     2.1     43       1        0  0.857 0.050  0.765  0.961  0.148    0.143</span></span>
+<span><span class="co">#&gt;     2.9     42       1        0  0.837 0.053  0.739  0.947  0.172    0.163</span></span>
+<span><span class="co">#&gt;     4.2     41       1        0  0.816 0.055  0.715  0.932  0.196    0.184</span></span>
+<span><span class="co">#&gt;     5.8     40       1        0  0.796 0.058  0.691  0.917  0.221    0.204</span></span>
+<span><span class="co">#&gt;     6.4     39       1        0  0.776 0.060  0.667  0.902  0.247    0.224</span></span>
+<span><span class="co">#&gt;     8.5     38       1        0  0.755 0.061  0.644  0.886  0.273    0.245</span></span>
+<span><span class="co">#&gt;   grupo</span></span>
+<span><span class="co">#&gt;  Hombre</span></span>
+<span><span class="co">#&gt;  Hombre</span></span>
+<span><span class="co">#&gt;  Hombre</span></span>
+<span><span class="co">#&gt;  Hombre</span></span>
+<span><span class="co">#&gt;  Hombre</span></span>
+<span><span class="co">#&gt;  Hombre</span></span>
+<span><span class="co">#&gt;  Hombre</span></span>
+<span><span class="co">#&gt;  Hombre</span></span>
+<span><span class="co">#&gt;   Mujer</span></span>
+<span><span class="co">#&gt;   Mujer</span></span>
+<span><span class="co">#&gt;   Mujer</span></span>
+<span><span class="co">#&gt;   Mujer</span></span>
+<span><span class="co">#&gt;   Mujer</span></span>
+<span><span class="co">#&gt;   Mujer</span></span>
+<span><span class="co">#&gt;   Mujer</span></span>
+<span><span class="co">#&gt;   Mujer</span></span></code></pre></div>
+</div>
+<div class="section level4">
+<h4 id="tabla-de-vida">Tabla de vida<a class="anchor" aria-label="anchor" href="#tabla-de-vida"></a>
+</h4>
+<p><code>tabla_vida</code> construye la tabla de vida actuarial por
+intervalos de tiempo, con la probabilidad condicional de evento, la
+supervivencia acumulada, su error estándar de Greenwood y la tasa de
+incidencia.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/tabla_vida.html">tabla_vida</a></span><span class="op">(</span>time <span class="op">=</span> <span class="va">osteo</span><span class="op">$</span><span class="va">tiempo_osteo</span>, event <span class="op">=</span> <span class="va">osteo</span><span class="op">$</span><span class="va">evento_osteo</span>, grf <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Tabla de vida (actuarial) </span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; # Información muestral --- </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   N total:  94 </span></span>
+<span><span class="co">#&gt;   Eventos:  24 </span></span>
+<span><span class="co">#&gt;   Censurados:  70 </span></span>
+<span><span class="co">#&gt;   Amplitud del intervalo: 3 (10 intervalos)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # Tabla de vida actuarial --- </span></span>
+<span><span class="co">#&gt;         intervalo n_inicial censuras eventos n_riesgo     q     p superv    se</span></span>
+<span><span class="co">#&gt;  [ 0.000,  3.000)        94        0      16     94.0 0.170 0.830  0.830 0.039</span></span>
+<span><span class="co">#&gt;  [ 3.000,  6.000)        78        0       3     78.0 0.038 0.962  0.798 0.041</span></span>
+<span><span class="co">#&gt;  [ 6.000,  9.000)        75        2       3     74.0 0.041 0.959  0.766 0.044</span></span>
+<span><span class="co">#&gt;  [ 9.000, 12.000)        70       10       1     65.0 0.015 0.985  0.754 0.045</span></span>
+<span><span class="co">#&gt;  [12.000, 15.000)        59        7       0     55.5 0.000 1.000  0.754 0.045</span></span>
+<span><span class="co">#&gt;  [15.000, 18.000)        52       10       1     47.0 0.021 0.979  0.738 0.046</span></span>
+<span><span class="co">#&gt;  [18.000, 21.000)        41       10       0     36.0 0.000 1.000  0.738 0.046</span></span>
+<span><span class="co">#&gt;  [21.000, 24.000)        31       11       0     25.5 0.000 1.000  0.738 0.046</span></span>
+<span><span class="co">#&gt;  [24.000, 27.000)        20       11       0     14.5 0.000 1.000  0.738 0.046</span></span>
+<span><span class="co">#&gt;  [27.000, 30.000)         9        9       0      4.5 0.000 1.000  0.738 0.046</span></span>
+<span><span class="co">#&gt;  ic_inf ic_sup hazard</span></span>
+<span><span class="co">#&gt;   0.754  0.906  0.057</span></span>
+<span><span class="co">#&gt;   0.717  0.879  0.013</span></span>
+<span><span class="co">#&gt;   0.680  0.851  0.014</span></span>
+<span><span class="co">#&gt;   0.666  0.841  0.005</span></span>
+<span><span class="co">#&gt;   0.666  0.841  0.000</span></span>
+<span><span class="co">#&gt;   0.647  0.829  0.007</span></span>
+<span><span class="co">#&gt;   0.647  0.829  0.000</span></span>
+<span><span class="co">#&gt;   0.647  0.829  0.000</span></span>
+<span><span class="co">#&gt;   0.647  0.829  0.000</span></span>
+<span><span class="co">#&gt;   0.647  0.829  0.000</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; q: probabilidad condicional de evento en el intervalo; p: probabilidad condicional de supervivencia; superv: supervivencia acumulada S(t); se: error estándar de Greenwood; hazard: tasa de incidencia del intervalo (eventos / personas-tiempo).</span></span></code></pre></div>
+</div>
+<div class="section level4">
+<h4 id="regresión-de-cox">Regresión de Cox<a class="anchor" aria-label="anchor" href="#regresi%C3%B3n-de-cox"></a>
+</h4>
+<p><code>rcox</code> ajusta el modelo semiparamétrico de riesgos
+proporcionales de Cox para el ajuste multivariable, con las razones de
+riesgos (hazard ratios), los contrastes globales, la concordancia
+(C-index) y el diagnóstico de riesgos proporcionales (residuos de
+Schoenfeld).</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/rcox.html">rcox</a></span><span class="op">(</span><span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">tiempo_osteo</span>, <span class="va">evento_osteo</span><span class="op">)</span> <span class="op">~</span> <span class="va">edad</span> <span class="op">+</span> <span class="va">imc</span>, data <span class="op">=</span> <span class="va">osteo</span>, grf <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Regresión de riesgos proporcionales de Cox </span></span>
+<span><span class="co">#&gt; ----------------------------------------------------------------</span></span>
+<span><span class="co">#&gt; # Información muestral --- </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   N total:  94 </span></span>
+<span><span class="co">#&gt;   Eventos:  24 </span></span>
+<span><span class="co">#&gt;   Censurados:  70 </span></span>
+<span><span class="co">#&gt;   Modelo: survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Coeficientes del modelo (razón de riesgos (HR))</span></span>
+<span><span class="co">#&gt;  Termino Coeficiente    HR HR_inf HR_sup Error_Std      z      sig</span></span>
+<span><span class="co">#&gt;     edad       0.039 1.039  0.993  1.088     0.023  1.664  = 0.096</span></span>
+<span><span class="co">#&gt;      imc      -0.215 0.807  0.692  0.941     0.078 -2.743  = 0.006</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # Contrastes globales del modelo --- </span></span>
+<span><span class="co">#&gt;                 Contraste Chi_cuadrado gl        p</span></span>
+<span><span class="co">#&gt;  Razón de verosimilitudes        9.531  2  = 0.009</span></span>
+<span><span class="co">#&gt;                      Wald        8.410  2  = 0.015</span></span>
+<span><span class="co">#&gt;          Score (log-rank)        8.169  2  = 0.017</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # Capacidad predictiva --- </span></span>
+<span><span class="co">#&gt;   C-index = 0.656 (se = 0.053)</span></span>
+<span><span class="co">#&gt;   AIC = 205.027</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; # Contraste de riesgos proporcionales (Schoenfeld) --- </span></span>
+<span><span class="co">#&gt;  Termino Chi_cuadrado gl        p</span></span>
+<span><span class="co">#&gt;     edad        0.153  1  = 0.696</span></span>
+<span><span class="co">#&gt;      imc        1.186  1  = 0.276</span></span>
+<span><span class="co">#&gt;   GLOBAL        1.202  2  = 0.548</span></span></code></pre></div>
+</div>
+</div>
 </div>
 <div class="section level2">
 <h2 id="intervalos-de-confianza-y-tablas-de-contingencia">Intervalos de confianza y tablas de contingencia<a class="anchor" aria-label="anchor" href="#intervalos-de-confianza-y-tablas-de-contingencia"></a>
@@ -434,7 +602,7 @@ veces el rango intercuartílico), de forma coherente con
 <div class="section level3">
 <h3 id="ic-para-una-proporción-binomial">IC para una proporción binomial<a class="anchor" aria-label="anchor" href="#ic-para-una-proporci%C3%B3n-binomial"></a>
 </h3>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Comparación de métodos: exacto, Wilson, Wald y Agresti-Coull</span></span>
 <span><span class="fu"><a href="../reference/icp.html">icp</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">25</span>, n <span class="op">=</span> <span class="fl">210</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -469,7 +637,7 @@ veces el rango intercuartílico), de forma coherente con
 <div class="section level3">
 <h3 id="ic-para-el-parámetro-de-una-poisson">IC para el parámetro de una Poisson<a class="anchor" aria-label="anchor" href="#ic-para-el-par%C3%A1metro-de-una-poisson"></a>
 </h3>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Método exacto (Garwood) y aproximación normal</span></span>
 <span><span class="fu"><a href="../reference/icl.html">icl</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">25</span>, n <span class="op">=</span> <span class="fl">210</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -493,7 +661,7 @@ veces el rango intercuartílico), de forma coherente con
 <div class="section level3">
 <h3 id="tablas-de-contingencia-2x2">Tablas de contingencia 2x2<a class="anchor" aria-label="anchor" href="#tablas-de-contingencia-2x2"></a>
 </h3>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Análisis completo de una tabla 2x2 en estudio transversal</span></span>
 <span><span class="fu"><a href="../reference/tabla2x2.html">tabla2x2</a></span><span class="op">(</span>o <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">26</span>, <span class="fl">60</span>, <span class="fl">294</span><span class="op">)</span>, estudio <span class="op">=</span> <span class="st">"T"</span>, tablas <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"F"</span>, <span class="st">"S"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
