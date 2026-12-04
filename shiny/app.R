@@ -27,8 +27,8 @@ library(shiny)
 # shinyapps.io, donde el paquete no esta disponible por defecto).
 if (!requireNamespace("BioEstatR", quietly = TRUE)) {
   candidatos <- c(
-    file.path("BioEstatR_pkg", "BioEstatR_1.0.3.tar.gz"),
-    file.path("shiny", "BioEstatR_pkg", "BioEstatR_1.0.3.tar.gz")
+    file.path("BioEstatR_pkg", "BioEstatR_1.1.0.tar.gz"),
+    file.path("shiny", "BioEstatR_pkg", "BioEstatR_1.1.0.tar.gz")
   )
   tarball <- candidatos[file.exists(candidatos)][1]
   if (!is.na(tarball)) {
@@ -575,7 +575,7 @@ ui <- navbarPage(
           tags$ol(
             tags$li("Elija un conjunto de datos en la pesta\u00f1a ", strong("Mis datos"),
                     " (por defecto ", code("osteo"),
-                    ", dataset incluido en BioEstatR: 94 pacientes de medicina interna con 27 variables sobre edad, sexo, peso, talla, IMC, hábitos tabáquico/alcohólico y indicadores clínicos como creatinina, hemoglobina A1c y calcio)."),
+                    ", dataset incluido en BioEstatR: 94 pacientes de medicina interna con 29 variables sobre edad, sexo, peso, talla, IMC, hábitos tabáquico/alcohólico, indicadores clínicos como creatinina, hemoglobina A1c y calcio, y dos variables de tiempo hasta el evento (", code("tiempo_osteo"), " y ", code("evento_osteo"), ") para el análisis de supervivencia)."),
             tags$li("Vaya a la pestana del analisis que necesite."),
             tags$li("Seleccione las variables y pulse el boton de calcular."),
             tags$li("Copie el informe, o abra el codigo R para reproducirlo.")
@@ -610,6 +610,7 @@ ui <- navbarPage(
               tags$tr(tags$td("Tablas 2\u00d72"),      tags$td(code("tabla2x2"))),
               tags$tr(tags$td("McNemar"),         tags$td(code("testmcnemar"))),
               tags$tr(tags$td("Regresi\u00f3n"),       tags$td(code("rls, rlm, rlogits"))),
+              tags$tr(tags$td("Supervivencia"),    tags$td(code("kaplan_meier, tabla_vida, rcox"))),
               tags$tr(tags$td("Tama\u00f1o muestral"), tags$td(code("nm, np, nl")))
             )
           ),
@@ -978,6 +979,54 @@ ui <- navbarPage(
     )
   ),
 
+  # --------------------------------------------------------- Supervivencia ----
+  tabPanel(
+    "Supervivencia",
+    sidebarLayout(
+      sidebarPanel(
+        width = 3,
+        class = "sidebar-panel-scroll",
+        uiOutput("ui_surv_dataset"),
+        radioButtons("surv_tipo", "Tipo de analisis",
+          choices = c(
+            "Kaplan-Meier (y Nelson-Aalen)" = "km",
+            "Tabla de vida (actuarial)" = "tabla_vida",
+            "Regresion de Cox (multivariable)" = "cox"
+          ),
+          selected = "km"),
+        uiOutput("ui_surv_time"),
+        uiOutput("ui_surv_event"),
+        conditionalPanel(
+          "input.surv_tipo == 'km'",
+          uiOutput("ui_surv_group")
+        ),
+        conditionalPanel(
+          "input.surv_tipo == 'tabla_vida'",
+          numericInput("surv_intervalo", "Amplitud del intervalo (0 = automatico)",
+                       0, min = 0, step = 1)
+        ),
+        conditionalPanel(
+          "input.surv_tipo == 'cox'",
+          uiOutput("ui_surv_covars"),
+          p(class = "ayuda",
+            "Ajusta el modelo de riesgos proporcionales de Cox con las ",
+            "variables explicativas seleccionadas.")
+        ),
+        numericInput("surv_alfa", "Nivel de significacion (alfa)", 0.05, 0.001, 0.2, 0.001),
+        numericInput("surv_decs", "Decimales", 3, 1, 6, 1),
+        actionButton("surv_go", "Calcular", class = "btn-primary w-100")
+      ),
+      mainPanel(
+        width = 9,
+        div(class = "card-ugr", h4("Analisis de supervivencia"),
+            caja_resultado("surv_out", "surv_code", "surv_dl")),
+        div(class = "card-ugr",
+            h4("Graficos"),
+            plotOutput("surv_plot", height = "520px"))
+      )
+    )
+  ),
+
   # ------------------------------------------------------ Tamano muestral ----
   tabPanel(
     "Tama\u00f1o muestral",
@@ -1088,6 +1137,23 @@ ui <- navbarPage(
         p("Se usa cuando la variable respuesta es binaria (si/no). El modelo ",
           "estima como cambia el logaritmo de la odds (log-odds) al aumentar una ",
           "unidad la variable explicativa; exp(beta) es la odds ratio."),
+        h4("Analisis de supervivencia"),
+        p("El analisis de supervivencia estudia el ", strong("tiempo hasta un evento"),
+          " (por ejemplo, hasta desarrollar osteoporosis) teniendo en cuenta la ",
+          strong("censura"), ": los sujetos que no han sufrido el evento al final ",
+          "del seguimiento aportan informacion parcial. La pestana Supervivencia ",
+          "ofrece tres rutinas:"),
+        tags$ul(
+          tags$li(code("kaplan_meier"), ": estima la funcion de supervivencia S(t) ",
+                  "(Kaplan-Meier) y la incidencia acumulada (Nelson-Aalen), con el ",
+                  "test log-rank para comparar grupos."),
+          tags$li(code("tabla_vida"), ": tabla de vida actuarial por intervalos de ",
+                  "tiempo (probabilidad condicional de evento, supervivencia ",
+                  "acumulada, error estandar de Greenwood y tasa de incidencia)."),
+          tags$li(code("rcox"), ": modelo de riesgos proporcionales de Cox para el ",
+                  "ajuste multivariable; exp(beta) es la ", strong("hazard ratio (HR)"),
+                  ", e incluye el diagnostico de riesgos proporcionales (Schoenfeld).")
+        ),
         hr(),
         h4("Documentacion completa"),
         p("Cada funcion esta documentada en R con ", code("?nombre_funcion"),
@@ -1246,6 +1312,49 @@ server <- function(input, output, session) {
     if (!length(num)) num <- names(df)
     selectInput("nm_var", "Variable de la muestra piloto",
       choices = num, selected = num[1])
+  })
+
+  # ---- Selectores para el analisis de supervivencia -------------------------
+  output$ui_surv_dataset <- renderUI({
+    p(class = "ayuda", paste("Datos:", nrow(datos()), "filas"))
+  })
+
+  output$ui_surv_time <- renderUI({
+    df <- datos()
+    num <- vars_num(df)
+    if (!length(num)) num <- names(df)
+    selectInput("surv_time", "Variable de tiempo (seguimiento)",
+      choices = num,
+      selected = if ("tiempo_osteo" %in% num) "tiempo_osteo" else num[1])
+  })
+
+  output$ui_surv_event <- renderUI({
+    df <- datos()
+    bin <- names(df)[vapply(df, function(v) {
+      is.numeric(v) && all(stats::na.omit(v) %in% c(0, 1))
+    }, logical(1))]
+    if (!length(bin)) bin <- c(vars_num_con_cat(df), names(df)[1])[1]
+    selectInput("surv_event", "Variable de evento (1 = evento, 0 = censurado)",
+      choices = bin,
+      selected = if ("evento_osteo" %in% bin) "evento_osteo" else bin[1])
+  })
+
+  output$ui_surv_group <- renderUI({
+    df <- datos()
+    cats <- vars_cat(df)
+    choices <- c("Sin grupo (global)" = "", cats)
+    selectInput("surv_group", "Variable de agrupacion (opcional)",
+      choices = choices, selected = "")
+  })
+
+  output$ui_surv_covars <- renderUI({
+    df <- datos()
+    cand <- c(vars_num(df), vars_cat(df))
+    if (!length(cand)) cand <- names(df)
+    cand <- setdiff(cand, c(input$surv_time, input$surv_event))
+    selectInput("surv_covars", "Variable(s) explicativa(s)",
+      choices = cand, multiple = TRUE,
+      selected = cand[min(2, length(cand))])
   })
 
   # ---- Selectores para proporcion desde dataset (tamaño muestral) -----------
@@ -1892,6 +2001,113 @@ server <- function(input, output, session) {
     output$n_code <- renderText(code)
   })
 
+  # ---- Supervivencia ---------------------------------------------------------
+  observeEvent(input$surv_go, {
+    req(input$surv_time, input$surv_event)
+    df <- datos()
+    validate(
+      need(input$surv_time %in% names(df), "Variable de tiempo no valida."),
+      need(input$surv_event %in% names(df), "Variable de evento no valida.")
+    )
+    tiempo <- df[[input$surv_time]]
+    evento <- df[[input$surv_event]]
+    validate(need(
+      is.numeric(evento) && all(unique(stats::na.omit(evento)) %in% c(0, 1)),
+      "La variable de evento debe ser binaria (0/1)."))
+
+    tipo <- input$surv_tipo
+
+    if (identical(tipo, "km")) {
+      grupo <- NULL
+      grupo_code <- ""
+      if (!is.null(input$surv_group) && nzchar(input$surv_group)) {
+        grupo <- droplevels(as.factor(df[[input$surv_group]]))
+        grupo_code <- paste0(", group = ", code_var(df, input$surv_group))
+      }
+      r <- capturar(kaplan_meier(time = tiempo, event = evento, group = grupo,
+                                 grf = FALSE, alfa = input$surv_alfa,
+                                 decs = input$surv_decs))
+      code <- paste0("library(BioEstatR)\n",
+                     "kaplan_meier(time = ", code_var(df, input$surv_time), ",\n",
+                     "             event = ", code_var(df, input$surv_event),
+                     grupo_code, ",\n",
+                     "             grf = TRUE, alfa = ", input$surv_alfa,
+                     ", decs = ", input$surv_decs, ")")
+    } else if (identical(tipo, "tabla_vida")) {
+      intervalo <- if (isTRUE(input$surv_intervalo > 0)) input$surv_intervalo else NULL
+      r <- capturar(tabla_vida(time = tiempo, event = evento, intervalo = intervalo,
+                               grf = FALSE, alfa = input$surv_alfa,
+                               decs = input$surv_decs))
+      code <- paste0("library(BioEstatR)\n",
+                     "tabla_vida(time = ", code_var(df, input$surv_time), ",\n",
+                     "           event = ", code_var(df, input$surv_event), ",\n",
+                     "           intervalo = ",
+                     if (is.null(intervalo)) "NULL" else intervalo, ",\n",
+                     "           grf = TRUE, alfa = ", input$surv_alfa,
+                     ", decs = ", input$surv_decs, ")")
+    } else {
+      req(input$surv_covars)
+      covars <- input$surv_covars
+      validate(
+        need(length(covars) > 0, "Seleccione al menos una variable explicativa."),
+        need(all(covars %in% names(df)), "Variables explicativas no validas.")
+      )
+      form <- stats::as.formula(paste0(
+        "survival::Surv(", input$surv_time, ", ", input$surv_event, ") ~ ",
+        paste(covars, collapse = " + ")))
+      r <- capturar(rcox(form, data = df, grf = FALSE, alfa = input$surv_alfa,
+                         decs = input$surv_decs))
+      code <- paste0("library(BioEstatR)\n",
+                     "rcox(survival::Surv(", input$surv_time, ", ",
+                     input$surv_event, ") ~ ",
+                     paste(covars, collapse = " + "), ", data = datos,\n",
+                     "     grf = TRUE, alfa = ", input$surv_alfa,
+                     ", decs = ", input$surv_decs, ")")
+    }
+
+    ultimo$surv_out <- r$texto
+    output$surv_out <- renderText(r$texto)
+    ultimo$surv_code <- code
+    output$surv_code <- renderText(code)
+  })
+
+  # ---- Grafico de supervivencia (se reajusta para dibujar las curvas) ----
+  output$surv_plot <- renderPlot({
+    req(ultimo$surv_out, input$surv_time, input$surv_event)
+    df <- datos()
+    validate(
+      need(input$surv_time %in% names(df), "Variable de tiempo no valida."),
+      need(input$surv_event %in% names(df), "Variable de evento no valida.")
+    )
+    tiempo <- df[[input$surv_time]]
+    evento <- df[[input$surv_event]]
+    tipo <- input$surv_tipo
+
+    # La salida de texto (cat) se descarta; solo interesa el grafico.
+    capture.output({
+      if (identical(tipo, "km")) {
+        grupo <- NULL
+        if (!is.null(input$surv_group) && nzchar(input$surv_group)) {
+          grupo <- droplevels(as.factor(df[[input$surv_group]]))
+        }
+        kaplan_meier(time = tiempo, event = evento, group = grupo,
+                     grf = TRUE, alfa = input$surv_alfa, decs = input$surv_decs)
+      } else if (identical(tipo, "tabla_vida")) {
+        intervalo <- if (isTRUE(input$surv_intervalo > 0)) input$surv_intervalo else NULL
+        tabla_vida(time = tiempo, event = evento, intervalo = intervalo,
+                   grf = TRUE, alfa = input$surv_alfa, decs = input$surv_decs)
+      } else {
+        req(input$surv_covars)
+        covars <- input$surv_covars
+        form <- stats::as.formula(paste0(
+          "survival::Surv(", input$surv_time, ", ", input$surv_event, ") ~ ",
+          paste(covars, collapse = " + ")))
+        rcox(form, data = df, grf = TRUE, alfa = input$surv_alfa,
+             decs = input$surv_decs)
+      }
+    })
+  })
+
   # ---- Descargas ------------------------------------------------------------
   registrar_descarga <- function(id, titulo) {
     salida_id <- paste0(sub("_dl$", "", id), "_out")
@@ -1944,6 +2160,7 @@ server <- function(input, output, session) {
     c("x2_dl", "Tabla 2x2"),
     c("mc_dl", "Test de McNemar"),
     c("reg_dl", "Modelo de regresion"),
+    c("surv_dl", "Analisis de supervivencia"),
     c("n_dl", "Tamano muestral")
   )) {
     registrar_descarga(par[1], par[2])

@@ -66,6 +66,8 @@ shiny::runApp("Scripts/BioEstatR/shiny")
 | Tablas 2x2 | `tabla2x2` | Chi-cuadrado, OR, RR (transversal o casos-controles) |
 | McNemar | `testmcnemar` | Datos apareados |
 | Regresion | `rls`, `rlm`, `rlogits` | Lineal simple, multiple y logistica. `rls` y `rlogits` incluyen grafico (dispersion + recta, y curva ROC con AUC) |
+| Regresion | `rls`, `rlm`, `rlogits` | Lineal simple, multiple y logistica. `rls` y `rlogits` incluyen grafico (dispersion + recta, y curva ROC con AUC) |
+| Supervivencia | `kaplan_meier`, `tabla_vida`, `rcox` | Kaplan-Meier (con Nelson-Aalen y log-rank), tabla de vida actuarial y regresion de Cox multivariable |
 | Tamano muestral | `nm`, `np` | n necesario para media o proporcion (desde muestra piloto o desde el dataset) |
 | Mis datos | — | Cargar CSV / Excel o usar el dataset `osteo` |
 | Ayuda | — | Conceptos basicos de inferencia |
@@ -75,8 +77,13 @@ shiny::runApp("Scripts/BioEstatR/shiny")
 - **Codigo R en cada resultado.** Cada analisis tiene un desplegable
   *Ver el codigo R equivalente* para que el estudiante aprenda la instruccion
   que produce ese resultado y pueda reproducirlo en un script.
-- **Datos.** Por defecto usa `osteo` (94 pacientes, 27 variables) incluido en el
-  paquete. En *Mis datos* puede subir un CSV o Excel con sus propios datos.
+- **Datos.** Por defecto usa `osteo` (94 pacientes, 29 variables) incluido en el
+  paquete BioEstatR. Es un dataset de muestra de pacientes de medicina interna
+  con variables como edad, sexo, peso, talla, IMC, hábitos tabáquicos y alcohólicos,
+  así como indicadores clínicos (creatinina, hemoglobina A1c, calcio, etc.) y dos
+  variables de tiempo hasta el evento (`tiempo_osteo`, `evento_osteo`) para el
+  análisis de supervivencia. En
+  *Mis datos* puede subir un CSV o Excel con sus propios datos.
 - **Ficheros Excel.** La aplicacion lee `.xlsx` y `.xls` con el paquete `readxl`
   (incluido en el despliegue). Las columnas de texto se convierten
   automaticamente en factores para que funcionen las tablas de contingencia y la
@@ -115,7 +122,7 @@ rsconnect::deployApp("Scripts/BioEstatR/shiny", appName = "bioestatr")
 
 **Nota importante:** BioEstatR no esta en CRAN, por lo que shinyapps.io no
 puede instalarlo por si solo. La carpeta `BioEstatR_pkg/` incluye el tarball
-`BioEstatR_1.0.3.tar.gz` y `app.R` lo instala al arrancar si falta. Si publica
+`BioEstatR_1.1.0.tar.gz` y `app.R` lo instala al arrancar si falta. Si publica
 una nueva version del paquete, regenere el tarball y sustituyalo:
 
 ```bash

@@ -1,4 +1,4 @@
-# BioEstatR (ver 1.0.3 - 11/2026)
+# BioEstatR (ver 1.1.0 - 12/2026)
 
 ## Biostatistics Routines in R
 
@@ -21,7 +21,7 @@ Para información sobre **BioEstatR** visite: [https://migariane.github.io/BioE
 
 **https://watzile.shinyapps.io/bioestatr/**
 
-Interfaz gráfica que permite usar las rutinas de BioEstatR seleccionando opciones con el ratón — pensada para prácticas y para estudiantes que no programan. Incluye carga de datos propios (CSV/Excel), estadística descriptiva, normalidad, pruebas de medias (incluida la **prueba t para muestras relacionadas**), proporciones, intervalos de confianza, tablas 2×2, McNemar, regresión y **estudio de potencia y tamaño muestral** (`delta`). Permite ejecutar las pruebas t directamente sobre las variables de un `data.frame` cargado y descargar informes en Word. Identidad visual de la Universidad de Granada. El código de la aplicación está en [`shiny/`](shiny/).
+Interfaz gráfica que permite usar las rutinas de BioEstatR seleccionando opciones con el ratón — pensada para prácticas y para estudiantes que no programan. Incluye carga de datos propios (CSV/Excel), estadística descriptiva, normalidad, pruebas de medias (incluida la **prueba t para muestras relacionadas**), proporciones, intervalos de confianza, tablas 2×2, McNemar, regresión, **análisis de supervivencia** (Kaplan-Meier, tabla de vida y regresión de Cox) y **estudio de potencia y tamaño muestral** (`delta`). Permite ejecutar las pruebas t directamente sobre las variables de un `data.frame` cargado y descargar informes en Word. Identidad visual de la Universidad de Granada. El código de la aplicación está en [`shiny/`](shiny/).
 
 ## Introducción y Tutorial
 
@@ -51,7 +51,7 @@ Si necesita la referencia en formato BibTeX para su artículo académico, pued
   title = {BioEstatR: Rutinas de bioestadística},
   author = {Pedro Jesús Femia Marzo & Miguel Ángel Luque Fernández},
   year = {2026},
-  note = {R package version 1.0.3},
+  note = {R package version 1.1.0},
   url = {https://github.com/migariane/BioEstatR},
 }
 ```
