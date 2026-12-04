@@ -2,18 +2,21 @@ Package: BioEstatR
 Title: BioEstatR: Biostatistics Routines in R (ver 1.1.0 - 12/2026)
 Description: Library of functions that automate some analytical procedures proper to Biostatistics.
 Version: 1.1.0
-Author: Pedro Femia Marzo [aut, cre], Miguel Angel Luque Fernandez [aut, cre]
+Author: Pedro Femia Marzo [aut, cre] (Departamento de Estadistica e Investigacion Operativa, Universidad de Granada), Miguel Angel Luque Fernandez [aut, cre] (Departamento de Estadistica e Investigacion Operativa, Universidad de Granada, <https://maluque.netlify.app>)
 Maintainer: Pedro Femia Marzo <pfemia@ugr.es>
 Type: Package
 Authors@R: c(
     person(given="Pedro", 
            family="Femia Marzo",
            role = c("aut", "cre"),
-           email="pfemia@ugr.es"),
+           email="pfemia@ugr.es",
+           comment = c(affiliation = "Departamento de Estadistica e Investigacion Operativa, Universidad de Granada")),
     person(given="Miguel Angel",
            family="Luque Fernandez",
            role = c("aut", "cre"),
-           email="mluquefe@ugr.es"))
+           email="mluquefe@ugr.es",
+           comment = c(affiliation = "Departamento de Estadistica e Investigacion Operativa, Universidad de Granada",
+                       URL = "https://maluque.netlify.app")))
 Depends: R (>= 3.5.0)
 Imports: stats, ggplot2, methods, graphics, survival, ResourceSelection, pROC
 License: LGPL-3 + file LICENSE

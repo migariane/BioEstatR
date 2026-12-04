@@ -18,6 +18,10 @@
 #' @param metodo cadena: estimador no parametrico. \code{"km"} para Kaplan-Meier
 #'   (supervivencia e incidencia acumulada) o \code{"na"} para Aalen-Nelson
 #'   (incidencia acumulada). Por defecto = "km".
+#' @param figura cadena: que representa el grafico para Kaplan-Meier.
+#'   \code{"supervivencia"} para la funcion de supervivencia S(t) o
+#'   \code{"incidencia"} para la incidencia acumulada F(t) = 1 - S(t).
+#'   Solo afecta a \code{metodo = "km"}. Por defecto = "supervivencia".
 #' @param grf valor logico: si grf=TRUE se incluyen los graficos. Por defecto = TRUE.
 #' @param alfa valor real < 1: error alfa (alternativa al nivel de confianza, en
 #'   tanto por uno). Por defecto = .05.
@@ -62,7 +66,8 @@
 #' kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo,
 #'              group = osteo$sexo, grf = FALSE)
 
-kaplan_meier <- function(time, event, group = NULL, metodo = "km", grf = TRUE,
+kaplan_meier <- function(time, event, group = NULL, metodo = "km",
+                         figura = "supervivencia", grf = TRUE,
                          alfa = 0.05, conf = 1 - alfa, decs = 3) {
 
   # --- Validacion de entrada ------------------------------------------------
@@ -89,6 +94,7 @@ kaplan_meier <- function(time, event, group = NULL, metodo = "km", grf = TRUE,
   if (!metodo %in% c("km", "na")) {
     stop("'metodo' debe ser 'km' (Kaplan-Meier) o 'na' (Aalen-Nelson).")
   }
+  figura <- match.arg(tolower(figura), c("supervivencia", "incidencia"))
 
   # --- Coherencia alfa / conf ----------------------------------------------
   par_alfa <- epairsget(p = alfa, q = conf, pmin = 0.0001, pdefault = 0.05)
@@ -168,6 +174,14 @@ kaplan_meier <- function(time, event, group = NULL, metodo = "km", grf = TRUE,
     if (is.na(mediana)) mediana <- Inf
   }
 
+  # --- Contraste log-rank (si hay agrupacion) ------------------------------
+  lr <- NULL
+  if (grupo) {
+    lr <- survival::survdiff(survival::Surv(time, event) ~ group)
+    lr$gl  <- length(levels(group)) - 1
+    lr$pval <- stats::pchisq(lr$chisq, df = lr$gl, lower.tail = FALSE)
+  }
+
   # --- Salida por consola --------------------------------------------------
   cat("\n")
   if (metodo == "km") {
@@ -186,11 +200,9 @@ kaplan_meier <- function(time, event, group = NULL, metodo = "km", grf = TRUE,
     print(table(group))
     cat("\n")
     cat(get_msg("logrank"), "\n")
-    lr <- survival::survdiff(survival::Surv(time, event) ~ group)
-    p_lr <- stats::pchisq(lr$chisq, df = length(levels(group)) - 1, lower.tail = FALSE)
     cat("  Chi-cuadrado = ", round(lr$chisq, decs),
-        ", gl = ", length(levels(group)) - 1,
-        ", ", ptxt(p_lr, decs = decs, eq = 2), "\n\n", sep = "")
+        ", gl = ", lr$gl,
+        ", ", ptxt(lr$pval, decs = decs, eq = 2), "\n\n", sep = "")
   }
 
   cat(get_msg("km_mediana"), "\n")
@@ -225,59 +237,51 @@ kaplan_meier <- function(time, event, group = NULL, metodo = "km", grf = TRUE,
 
   # --- Graficos ------------------------------------------------------------
   if (grf) {
-    .plot_km(d, grupo = grupo, metodo = metodo)
+    .plot_km(d, grupo = grupo, metodo = metodo, figura = figura, lr = lr, decs = decs)
   }
 
   invisible(fit)
 }
 
 # -----------------------------------------------------------------------------
-# Graficos de supervivencia / incidencia acumulada
+# Grafico de supervivencia / incidencia acumulada
 # -----------------------------------------------------------------------------
-.plot_km <- function(d, grupo = FALSE, metodo = "km") {
+.plot_km <- function(d, grupo = FALSE, metodo = "km", figura = "supervivencia",
+                     lr = NULL, decs = 3) {
   if (!requireNamespace("ggplot2", quietly = TRUE)) return(invisible(NULL))
 
-  if (metodo == "km") {
-    # (1) funcion de supervivencia
-    mapeo1 <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$superv, color = .data$grupo)
-              else ggplot2::aes(x = .data$tiempo, y = .data$superv)
-    p1 <- ggplot2::ggplot(d, mapeo1) +
-      ggplot2::geom_step(size = 1) +
-      ggplot2::labs(title = get_msg("km_plot_superv"),
-                    x = get_msg("km_xlab"), y = get_msg("km_ylab_superv")) +
-      ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
-      ggplot2::theme_classic()
-
-    # (2) incidencia acumulada F(t) = 1 - S(t)
-    mapeo2 <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$inc_acum, color = .data$grupo)
-              else ggplot2::aes(x = .data$tiempo, y = .data$inc_acum)
-    p2 <- ggplot2::ggplot(d, mapeo2) +
-      ggplot2::geom_step(size = 1) +
-      ggplot2::labs(title = get_msg("km_plot_inc"),
-                    x = get_msg("km_xlab"), y = get_msg("km_ylab_inc")) +
-      ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
-      ggplot2::theme_classic()
-  } else {
-    # Aalen-Nelson: (1) incidencia acumulada, (2) riesgo acumulado
-    mapeo1 <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$inc_acum, color = .data$grupo)
-              else ggplot2::aes(x = .data$tiempo, y = .data$inc_acum)
-    p1 <- ggplot2::ggplot(d, mapeo1) +
-      ggplot2::geom_step(size = 1) +
-      ggplot2::labs(title = get_msg("na_plot_inc"),
-                    x = get_msg("km_xlab"), y = get_msg("km_ylab_inc")) +
-      ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
-      ggplot2::theme_classic()
-
-    mapeo2 <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$riesgo_acum, color = .data$grupo)
-              else ggplot2::aes(x = .data$tiempo, y = .data$riesgo_acum)
-    p2 <- ggplot2::ggplot(d, mapeo2) +
-      ggplot2::geom_step(size = 1) +
-      ggplot2::labs(title = get_msg("na_plot_haz"),
-                    x = get_msg("km_xlab"), y = get_msg("na_ylab_haz")) +
-      ggplot2::theme_classic()
+  subtitulo <- NULL
+  if (!is.null(lr)) {
+    subtitulo <- paste0(get_msg("logrank_short"), " ",
+                        ptxt(lr$pval, decs = decs, eq = 2))
   }
 
-  suppressMessages(print(p1))
-  suppressMessages(print(p2))
+  # Que variable se representa en el eje vertical
+  if (metodo == "km" && figura == "incidencia") {
+    d$valor <- d$inc_acum
+    titulo <- get_msg("km_plot_inc")
+    ylbl <- get_msg("km_ylab_inc")
+  } else if (metodo == "km") {
+    d$valor <- d$superv
+    titulo <- get_msg("km_plot_superv")
+    ylbl <- get_msg("km_ylab_superv")
+  } else {
+    # Aalen-Nelson: incidencia acumulada F(t) = 1 - exp(-H(t))
+    d$valor <- d$inc_acum
+    titulo <- get_msg("na_plot_inc")
+    ylbl <- get_msg("km_ylab_inc")
+  }
+
+  mapeo <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$valor, color = .data$grupo)
+           else ggplot2::aes(x = .data$tiempo, y = .data$valor)
+
+  p <- ggplot2::ggplot(d, mapeo) +
+    ggplot2::geom_step(size = 1) +
+    ggplot2::labs(title = titulo, subtitle = subtitulo,
+                  x = get_msg("km_xlab"), y = ylbl) +
+    ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
+    ggplot2::theme_classic()
+
+  suppressMessages(print(p))
   invisible(NULL)
 }

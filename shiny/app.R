@@ -1002,6 +1002,15 @@ ui <- navbarPage(
           uiOutput("ui_surv_group")
         ),
         conditionalPanel(
+          "input.surv_tipo == 'km'",
+          radioButtons("surv_figura", "Figura (Kaplan-Meier)",
+            choices = c(
+              "Supervivencia S(t)" = "supervivencia",
+              "Incidencia acumulada F(t)" = "incidencia"
+            ),
+            selected = "supervivencia")
+        ),
+        conditionalPanel(
           "input.surv_tipo == 'tabla_vida'",
           numericInput("surv_intervalo", "Amplitud del intervalo (0 = automatico)",
                        0, min = 0, step = 1)
@@ -1030,6 +1039,11 @@ ui <- navbarPage(
             caja_resultado("surv_out", "surv_code", "surv_dl")),
         div(class = "card-ugr",
             h4("Graficos"),
+            div(class = "result-actions",
+                downloadButton("surv_dl_plot_png", "Grafico (PNG)",
+                               class = "btn-sm btn-success"),
+                downloadButton("surv_dl_plot_pdf", "Grafico (PDF)",
+                               class = "btn-sm btn-outline-secondary")),
             plotOutput("surv_plot", height = "520px"))
       )
     )
@@ -2087,35 +2101,57 @@ server <- function(input, output, session) {
       need(input$surv_time %in% names(df), "Variable de tiempo no valida."),
       need(input$surv_event %in% names(df), "Variable de evento no valida.")
     )
-    tiempo <- df[[input$surv_time]]
-    evento <- df[[input$surv_event]]
-    tipo <- input$surv_tipo
-
-    # La salida de texto (cat) se descarta; solo interesa el grafico.
-    capture.output({
-      if (tipo %in% c("km", "na")) {
-        grupo <- NULL
-        if (!is.null(input$surv_group) && nzchar(input$surv_group)) {
-          grupo <- droplevels(as.factor(df[[input$surv_group]]))
-        }
-        kaplan_meier(time = tiempo, event = evento, group = grupo,
-                     metodo = tipo, grf = TRUE, alfa = input$surv_alfa,
-                     decs = input$surv_decs)
-      } else if (identical(tipo, "tabla_vida")) {
-        intervalo <- if (isTRUE(input$surv_intervalo > 0)) input$surv_intervalo else NULL
-        tabla_vida(time = tiempo, event = evento, intervalo = intervalo,
-                   grf = TRUE, alfa = input$surv_alfa, decs = input$surv_decs)
-      } else {
-        req(input$surv_covars)
-        covars <- input$surv_covars
-        form <- stats::as.formula(paste0(
-          "survival::Surv(", input$surv_time, ", ", input$surv_event, ") ~ ",
-          paste(covars, collapse = " + ")))
-        rcox(form, data = df, plot = input$surv_plot_tipo, grf = TRUE,
-             alfa = input$surv_alfa, decs = input$surv_decs)
-      }
-    })
+    dibujar_supervivencia(
+      df = df,
+      tiempo_var = input$surv_time,
+      evento_var = input$surv_event,
+      tipo = input$surv_tipo,
+      grupo_var = if (!is.null(input$surv_group)) input$surv_group else "",
+      intervalo = input$surv_intervalo,
+      covar_vars = if (!is.null(input$surv_covars)) input$surv_covars else NULL,
+      figura = input$surv_figura,
+      plot_tipo = input$surv_plot_tipo,
+      alfa = input$surv_alfa,
+      decs = input$surv_decs)
   })
+
+  # ---- Descarga de los graficos de supervivencia (PNG y PDF) ----------------
+  descargar_grafico_supervivencia <- function(file, formato) {
+    df <- shiny::isolate(datos())
+    if (formato == "png") {
+      grDevices::png(file, width = 900, height = 600, res = 110)
+    } else {
+      grDevices::pdf(file, width = 10, height = 6.5)
+    }
+    on.exit(grDevices::dev.off(), add = TRUE)
+    dibujar_supervivencia(
+      df = df,
+      tiempo_var = input$surv_time,
+      evento_var = input$surv_event,
+      tipo = input$surv_tipo,
+      grupo_var = if (!is.null(input$surv_group)) input$surv_group else "",
+      intervalo = input$surv_intervalo,
+      covar_vars = if (!is.null(input$surv_covars)) input$surv_covars else NULL,
+      figura = input$surv_figura,
+      plot_tipo = input$surv_plot_tipo,
+      alfa = input$surv_alfa,
+      decs = input$surv_decs)
+    invisible(NULL)
+  }
+
+  output$surv_dl_plot_png <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_supervivencia_", format(Sys.time(), "%Y%m%d_%H%M"), ".png")
+    },
+    content = function(file) descargar_grafico_supervivencia(file, "png")
+  )
+
+  output$surv_dl_plot_pdf <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_supervivencia_", format(Sys.time(), "%Y%m%d_%H%M"), ".pdf")
+    },
+    content = function(file) descargar_grafico_supervivencia(file, "pdf")
+  )
 
   # ---- Descargas ------------------------------------------------------------
   registrar_descarga <- function(id, titulo) {
@@ -2208,6 +2244,34 @@ graf_normal <- function(x, nombre) {
   stats::qqnorm(x, main = paste("QQ-plot:", nombre), pch = 19,
                 col = "#0d6efd", cex = 0.8)
   stats::qqline(x, col = "#dc3545", lwd = 2)
+}
+
+# Dibuja el grafico de supervivencia en el dispositivo grafico activo.
+# La salida de texto (cat) de las funciones del paquete se descarta; solo
+# interesa el grafico. Se usa tanto en renderPlot como en las descargas.
+dibujar_supervivencia <- function(df, tiempo_var, evento_var, tipo,
+                                  grupo_var = "", intervalo = 0,
+                                  covar_vars = NULL, figura = "supervivencia",
+                                  plot_tipo = "both", alfa = 0.05, decs = 3) {
+  capture.output({
+    if (tipo %in% c("km", "na")) {
+      grupo <- NULL
+      if (nzchar(grupo_var)) grupo <- droplevels(as.factor(df[[grupo_var]]))
+      kaplan_meier(time = df[[tiempo_var]], event = df[[evento_var]],
+                   group = grupo, metodo = tipo, figura = figura, grf = TRUE,
+                   alfa = alfa, decs = decs)
+    } else if (identical(tipo, "tabla_vida")) {
+      interv <- if (isTRUE(intervalo > 0)) intervalo else NULL
+      tabla_vida(time = df[[tiempo_var]], event = df[[evento_var]],
+                 intervalo = interv, grf = TRUE, alfa = alfa, decs = decs)
+    } else {
+      form <- stats::as.formula(paste0(
+        "survival::Surv(", tiempo_var, ", ", evento_var, ") ~ ",
+        paste(covar_vars, collapse = " + ")))
+      rcox(form, data = df, plot = plot_tipo, grf = TRUE, alfa = alfa, decs = decs)
+    }
+  })
+  invisible(NULL)
 }
 
 shinyApp(ui, server)

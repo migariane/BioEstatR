@@ -9,6 +9,7 @@ kaplan_meier(
   event,
   group = NULL,
   metodo = "km",
+  figura = "supervivencia",
   grf = TRUE,
   alfa = 0.05,
   conf = 1 - alfa,
@@ -26,6 +27,11 @@ se estima una curva por grupo y se calcula el log-rank.}
 \item{metodo}{cadena: estimador no parametrico. \code{"km"} para Kaplan-Meier
 (supervivencia e incidencia acumulada) o \code{"na"} para Aalen-Nelson
 (incidencia acumulada). Por defecto = "km".}
+
+\item{figura}{cadena: que representa el grafico para Kaplan-Meier.
+\code{"supervivencia"} para la funcion de supervivencia S(t) o
+\code{"incidencia"} para la incidencia acumulada F(t) = 1 - S(t).
+Solo afecta a \code{metodo = "km"}. Por defecto = "supervivencia".}
 
 \item{grf}{valor logico: si grf=TRUE se incluyen los graficos. Por defecto = TRUE.}
 
