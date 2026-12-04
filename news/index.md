@@ -37,6 +37,16 @@
   graficos de supervivencia global y ajustada).
 - Autoria: Miguel Angel Luque Fernandez pasa a figurar como autor y
   creador (`aut`, `cre`) junto a Pedro Femia Marzo.
+- `descriptiva`: incorpora la moda (y su frecuencia) como medida de
+  tendencia central de las variables cuantitativas, con indicacion
+  cuando la distribucion es multimodal.
+- Aplicacion Shiny:
+  - Exportacion de graficos (PNG y PDF) en Normalidad, Regresion y
+    Supervivencia.
+  - Pestana Medias ampliada con opciones no parametricas (Wilcoxon para
+    una muestra, dos muestras y muestras relacionadas) y con comparacion
+    de mas de dos muestras mediante ANOVA (parametrico) y Kruskal-Wallis
+    (no parametrico).
 
 ## BioEstatR 1.0.3
 

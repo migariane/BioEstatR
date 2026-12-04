@@ -116,6 +116,7 @@ descriptiva(x = c(12, 15, 13, 12, 11, 14, 15, 15, 15, 12, 11, 13, NA))
 #>   media = 13.167   dt = 1.586   ee = 0.458
 #>   CV = 12.045%
 #>   mediana = 13.000   Q1 = 12.000   Q3 = 15.000
+#>   moda = 15.000 (frecuencia = 4)
 #>   min = 11.000   max = 15.000   RIC = 3.000
 #>   asimetria = 0.003   curtosis = -1.659
 #>   valores atipicos (Tukey 1.5 x RIC) = 0
@@ -140,6 +141,7 @@ descriptiva(x = df)
 #>   media = 46.104   dt = 10.640   ee = 1.682
 #>   CV = 23.078%
 #>   mediana = 46.549   Q1 = 40.206   Q3 = 53.934
+#>   moda = 18.424 (frecuencia = 1) [multimodal]
 #>   min = 18.424   max = 64.143   RIC = 13.728
 #>   asimetria = -0.684   curtosis = 0.431
 #>   valores atipicos (Tukey 1.5 x RIC) = 1
@@ -149,6 +151,7 @@ descriptiva(x = df)
 #>   media = 25.052   dt = 3.570   ee = 0.551
 #>   CV = 14.250%
 #>   mediana = 25.140   Q1 = 22.658   Q3 = 27.340
+#>   moda = 17.780 (frecuencia = 1) [multimodal]
 #>   min = 17.780   max = 33.690   RIC = 4.682
 #>   asimetria = 0.180   curtosis = -0.247
 #>   valores atipicos (Tukey 1.5 x RIC) = 0
@@ -175,6 +178,7 @@ descriptiva(x = df$imc, ic = TRUE, normal = TRUE, decs = 2)
 #>   CV = 14.25%
 #>   IC 95% = (23.94, 26.16)
 #>   mediana = 25.14   Q1 = 22.66   Q3 = 27.34
+#>   moda = 17.78 (frecuencia = 1) [multimodal]
 #>   min = 17.78   max = 33.69   RIC = 4.68
 #>   asimetria = 0.18   curtosis = -0.25
 #>   valores atipicos (Tukey 1.5 x RIC) = 0
@@ -195,6 +199,7 @@ descriptiva(x = df$imc, f = df$sexo)
 #>   media = 25.052   dt = 3.570   ee = 0.551
 #>   CV = 14.250%
 #>   mediana = 25.140   Q1 = 22.658   Q3 = 27.340
+#>   moda = 17.780 (frecuencia = 1) [multimodal]
 #>   min = 17.780   max = 33.690   RIC = 4.682
 #>   asimetria = 0.180   curtosis = -0.247
 #>   valores atipicos (Tukey 1.5 x RIC) = 0
@@ -242,6 +247,7 @@ descriptiva(x = osteo[, c("edad", "imc", "hba1c", "sexo")], decs = 2)
 #>   media = 30.19   dt = 9.37   ee = 0.97
 #>   CV = 31.02%
 #>   mediana = 28.00   Q1 = 22.25   Q3 = 35.00
+#>   moda = 20.00 (frecuencia = 15)
 #>   min = 18.00   max = 56.00   RIC = 12.75
 #>   asimetria = 0.93   curtosis = 0.16
 #>   valores atipicos (Tukey 1.5 x RIC) = 1
@@ -251,6 +257,7 @@ descriptiva(x = osteo[, c("edad", "imc", "hba1c", "sexo")], decs = 2)
 #>   media = 23.92   dt = 3.75   ee = 0.39
 #>   CV = 15.67%
 #>   mediana = 23.22   Q1 = 21.34   Q3 = 25.54
+#>   moda = 19.78 (frecuencia = 2) [multimodal]
 #>   min = 18.07   max = 37.33   RIC = 4.20
 #>   asimetria = 1.22   curtosis = 1.46
 #>   valores atipicos (Tukey 1.5 x RIC) = 6
@@ -260,6 +267,7 @@ descriptiva(x = osteo[, c("edad", "imc", "hba1c", "sexo")], decs = 2)
 #>   media = 8.56   dt = 1.80   ee = 0.19
 #>   CV = 21.00%
 #>   mediana = 8.40   Q1 = 7.43   Q3 = 9.70
+#>   moda = 10.00 (frecuencia = 8)
 #>   min = 4.60   max = 13.80   RIC = 2.27
 #>   asimetria = 0.37   curtosis = 0.35
 #>   valores atipicos (Tukey 1.5 x RIC) = 1
