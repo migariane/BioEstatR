@@ -2,7 +2,7 @@ Package: BioEstatR
 Title: BioEstatR: Biostatistics Routines in R (ver 1.1.0 - 12/2026)
 Description: Library of functions that automate some analytical procedures proper to Biostatistics.
 Version: 1.1.0
-Author: Pedro Femia Marzo [aut, cre], Miguel Angel Luque Fernandez [aut]
+Author: Pedro Femia Marzo [aut, cre], Miguel Angel Luque Fernandez [aut, cre]
 Maintainer: Pedro Femia Marzo <pfemia@ugr.es>
 Type: Package
 Authors@R: c(
@@ -12,7 +12,7 @@ Authors@R: c(
            email="pfemia@ugr.es"),
     person(given="Miguel Angel",
            family="Luque Fernandez",
-           role = c("aut"),
+           role = c("aut", "cre"),
            email="mluquefe@ugr.es"))
 Depends: R (>= 3.5.0)
 Imports: stats, ggplot2, methods, graphics, survival, ResourceSelection, pROC
@@ -29,5 +29,4 @@ Suggests:
     e1071
 Packaged: 2026-05-29 16:38:58 UTC; MALF
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.0.0
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.0

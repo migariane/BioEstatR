@@ -2,12 +2,13 @@
 % Please edit documentation in R/kaplan_meier.R
 \name{kaplan_meier}
 \alias{kaplan_meier}
-\title{Analisis de supervivencia de Kaplan-Meier (con Nelson-Aalen)}
+\title{Analisis de supervivencia no parametrico (Kaplan-Meier o Aalen-Nelson)}
 \usage{
 kaplan_meier(
   time,
   event,
   group = NULL,
+  metodo = "km",
   grf = TRUE,
   alfa = 0.05,
   conf = 1 - alfa,
@@ -20,10 +21,13 @@ kaplan_meier(
 \item{event}{vector numerico binario: indicador de evento (1 = evento, 0 = censurado).}
 
 \item{group}{factor o vector: variable de agrupacion (opcional). Si se indica,
-se estima una curva de supervivencia por grupo y se calcula el log-rank.}
+se estima una curva por grupo y se calcula el log-rank.}
 
-\item{grf}{valor logico: si grf=TRUE se incluyen los graficos de la funcion
-de supervivencia y de la incidencia acumulada. Por defecto = TRUE.}
+\item{metodo}{cadena: estimador no parametrico. \code{"km"} para Kaplan-Meier
+(supervivencia e incidencia acumulada) o \code{"na"} para Aalen-Nelson
+(incidencia acumulada). Por defecto = "km".}
+
+\item{grf}{valor logico: si grf=TRUE se incluyen los graficos. Por defecto = TRUE.}
 
 \item{alfa}{valor real < 1: error alfa (alternativa al nivel de confianza, en
 tanto por uno). Por defecto = .05.}
@@ -34,27 +38,36 @@ defecto = 1-alfa.}
 \item{decs}{valor entero: precision decimal para la salida. Por defecto = 3.}
 }
 \value{
-Informe con la tabla de supervivencia (tiempo, riesgo, eventos,
-  funcion de supervivencia de Kaplan-Meier, error estandar de Greenwood,
-  riesgo acumulado de Nelson-Aalen e incidencia acumulada), la mediana de
-  supervivencia y, si procede, el contraste log-rank. Devuelve de forma
-  invisible el objeto `survfit` de la libreria `survival`.
+Informe con la tabla de supervivencia o de incidencia acumulada, la
+  mediana de supervivencia y, si procede, el contraste log-rank. Devuelve de
+  forma invisible el objeto `survfit` de la libreria `survival`.
 }
 \description{
-Estimacion no parametrica de la funcion de supervivencia por el
-  metodo de Kaplan-Meier y de la incidencia acumulada a partir del riesgo
-  acumulado de Nelson-Aalen. Incluye la mediana de supervivencia, los
-  intervalos de confianza (Greenwood) y, si se indica un factor de
-  agrupacion, el contraste de rangos logaritmicos (log-rank).
+Estimacion no parametrica de la funcion de supervivencia y de la
+  incidencia acumulada para datos de tiempo hasta el evento con censura.
+  Admite dos estimadores, seleccionables con el argumento \code{metodo}:
+  \itemize{
+    \item \code{"km"} (Kaplan-Meier): estima la funcion de supervivencia S(t)
+      y la incidencia acumulada F(t) = 1 - S(t).
+    \item \code{"na"} (Aalen-Nelson): estima el riesgo acumulado H(t) y la
+      incidencia acumulada F(t) = 1 - exp(-H(t)).
+  }
+  Incluye la mediana de supervivencia, los intervalos de confianza y, si se
+  indica un factor de agrupacion, el contraste de rangos logaritmicos
+  (log-rank).
 }
 \examples{
 data(osteo)
-# Kaplan-Meier global (supervivencia e incidencia acumulada)
+# Estimador de Kaplan-Meier (supervivencia e incidencia acumulada)
 kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo, grf = FALSE)
+
+# Estimador de Aalen-Nelson (incidencia acumulada)
+kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo,
+             metodo = "na", grf = FALSE)
 
 # Comparacion de curvas por sexo (log-rank)
 kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo,
-             group = osteo$sexo)
+             group = osteo$sexo, grf = FALSE)
 }
 \references{
 Kaplan, E. L., & Meier, P. (1958). Nonparametric estimation from incomplete

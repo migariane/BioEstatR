@@ -26,3 +26,13 @@ test_that("kaplan_meier valida la entrada", {
   expect_error(kaplan_meier(c(1, 2, 3), c(0, 2, 1)))
   expect_error(kaplan_meier(c(-1, 2, 3), c(0, 1, 1)))
 })
+
+test_that("kaplan_meier metodo Aalen-Nelson devuelve incidencia acumulada", {
+  data(osteo)
+  res <- kaplan_meier(osteo$tiempo_osteo, osteo$evento_osteo, metodo = "na", grf = FALSE)
+  expect_s3_class(res, "survfit")
+  out <- capture.output(kaplan_meier(osteo$tiempo_osteo, osteo$evento_osteo,
+                                     metodo = "na", grf = FALSE))
+  expect_true(any(grepl("Aalen|incidencia acumulada", out)))
+  expect_error(kaplan_meier(osteo$tiempo_osteo, osteo$evento_osteo, metodo = "xx"))
+})

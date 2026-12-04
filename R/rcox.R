@@ -11,8 +11,12 @@
 #' @param pred data.frame: valores de los regresores para representar las curvas
 #'   de supervivencia ajustadas por el modelo (opcional). Si es NULL se
 #'   representa la supervivencia basal.
+#' @param plot cadena: tipo de grafico de supervivencia. \code{"overall"} para la
+#'   supervivencia global (Kaplan-Meier, sin ajustar), \code{"adjusted"} para la
+#'   supervivencia ajustada por el modelo de Cox, o \code{"both"} para ambas.
+#'   Por defecto = "adjusted".
 #' @param grf valor logico: si grf=TRUE se incluye el grafico de la funcion de
-#'   supervivencia (basal o ajustada a los valores de pred). Por defecto = TRUE.
+#'   supervivencia. Por defecto = TRUE.
 #' @param alfa valor real < 1: error alfa (alternativa al nivel de confianza, en
 #'   tanto por uno). Por defecto = .05.
 #' @param conf valor real < 1: nivel de confianza para los intervalos de las
@@ -44,19 +48,22 @@
 #' rcox(survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc, data = osteo,
 #'      grf = FALSE)
 #'
-#' # Curvas de supervivencia ajustadas para dos perfiles de paciente
+#' # Curvas de supervivencia global y ajustada para dos perfiles de paciente
 #' perfiles <- data.frame(edad = c(25, 50), imc = c(22, 30))
+#' \dontrun{
 #' rcox(survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc, data = osteo,
-#'      pred = perfiles)
+#'      pred = perfiles, plot = "both")
+#' }
 
-rcox <- function(f, data = NULL, pred = NULL, grf = TRUE, alfa = 0.05,
-                 conf = 1 - alfa, decs = 3) {
+rcox <- function(f, data = NULL, pred = NULL, plot = "adjusted", grf = TRUE,
+                 alfa = 0.05, conf = 1 - alfa, decs = 3) {
 
   # --- Validacion de entrada ------------------------------------------------
   if (missing(f)) stop("Debe especificar una formula para el modelo.")
   if (!inherits(f, "formula")) {
     stop("El primer argumento debe ser una formula, ej. Surv(tiempo, evento) ~ x1 + x2.")
   }
+  plot <- match.arg(tolower(plot), c("overall", "adjusted", "both"))
 
   # --- Coherencia alfa / conf ----------------------------------------------
   par_alfa <- epairsget(p = alfa, q = conf, pmin = 0.0001, pdefault = 0.05)
@@ -157,71 +164,82 @@ rcox <- function(f, data = NULL, pred = NULL, grf = TRUE, alfa = 0.05,
 
   # --- Grafico de la funcion de supervivencia ------------------------------
   if (grf) {
-    .plot_cox(modelo, pred)
+    .plot_cox(modelo, pred, plot)
   }
 
   invisible(modelo)
 }
 
 # -----------------------------------------------------------------------------
-# Grafico de la funcion de supervivencia (basal o ajustada) para un modelo Cox
+# Grafico de la funcion de supervivencia (global y/o ajustada) para un Cox
 # -----------------------------------------------------------------------------
-.plot_cox <- function(modelo, pred = NULL) {
+.plot_cox <- function(modelo, pred = NULL, plot = "adjusted") {
   if (!requireNamespace("ggplot2", quietly = TRUE)) return(invisible(NULL))
 
-  hay_pred <- !is.null(pred)
-  if (hay_pred) {
-    if (!is.data.frame(pred)) pred <- as.data.frame(pred)
-    sfit <- survival::survfit(modelo, newdata = pred)
-  } else {
-    sfit <- survival::survfit(modelo)
+  # Curvas a representar
+  curvas <- list()
+
+  # (1) Supervivencia global (Kaplan-Meier, sin ajustar)
+  if (plot %in% c("overall", "both")) {
+    s0 <- summary(survival::survfit(modelo$y ~ 1))
+    curvas[["overall"]] <- data.frame(
+      tiempo = s0$time,
+      superv = s0$surv,
+      grupo  = get_msg("cox_label_overall")
+    )
   }
 
-  s <- summary(sfit)
-  surv_vals <- s$surv
-
-  if (is.matrix(surv_vals)) {
-    # una columna por curva (habitual al usar newdata)
-    k <- ncol(surv_vals)
-    d <- do.call(rbind, lapply(seq_len(k), function(j) {
-      data.frame(tiempo = s$time, superv = as.numeric(surv_vals[, j]), curva = j)
-    }))
+  # (2) Supervivencia ajustada (Cox)
+  if (plot %in% c("adjusted", "both")) {
+    hay_pred <- !is.null(pred)
     if (hay_pred) {
+      if (!is.data.frame(pred)) pred <- as.data.frame(pred)
+      sfit <- survival::survfit(modelo, newdata = pred)
       etiquetas <- apply(pred, 1, function(r) {
         paste(names(r), r, sep = " = ", collapse = ", ")
       })
     } else {
-      etiquetas <- paste0("Curva ", seq_len(k))
+      sfit <- survival::survfit(modelo)
+      etiquetas <- get_msg("cox_plot_basal")
     }
-    etiquetas <- etiquetas[seq_len(k)]
-    d$grupo <- factor(etiquetas[d$curva], levels = etiquetas)
-  } else {
-    d <- data.frame(tiempo = s$time, superv = as.numeric(surv_vals))
-    if (!is.null(s$strata)) {
-      if (is.factor(s$strata)) {
-        labs <- sub("^.*=", "", levels(s$strata))
-        d$grupo <- factor(sub("^.*=", "", as.character(s$strata)), levels = labs)
-      } else {
-        labs <- sub("^.*=", "", names(s$strata))
-        d$grupo <- factor(rep(labs, s$strata), levels = labs)
+
+    s <- summary(sfit)
+    surv_vals <- s$surv
+
+    if (is.matrix(surv_vals)) {
+      k <- ncol(surv_vals)
+      for (j in seq_len(k)) {
+        curvas[[paste0("adj", j)]] <- data.frame(
+          tiempo = s$time,
+          superv = as.numeric(surv_vals[, j]),
+          grupo  = if (hay_pred) etiquetas[min(j, length(etiquetas))] else paste0(get_msg("cox_plot_basal"), " ", j)
+        )
       }
+    } else {
+      curvas[["adj1"]] <- data.frame(
+        tiempo = s$time,
+        superv = as.numeric(surv_vals),
+        grupo  = if (hay_pred) etiquetas[1] else get_msg("cox_plot_basal")
+      )
     }
   }
 
-  if ("grupo" %in% names(d)) {
-    mapeo <- ggplot2::aes(x = .data$tiempo, y = .data$superv, color = .data$grupo)
-    titulo <- if (hay_pred) get_msg("cox_plot_ajustada") else get_msg("cox_plot_basal")
+  d <- do.call(rbind, curvas)
+  d$grupo <- as.factor(d$grupo)
+
+  if (plot == "both") {
+    titulo <- get_msg("cox_plot_both")
+  } else if (plot == "overall") {
+    titulo <- get_msg("cox_plot_overall")
   } else {
-    mapeo <- ggplot2::aes(x = .data$tiempo, y = .data$superv)
-    titulo <- get_msg("cox_plot_basal")
+    titulo <- if (!is.null(pred)) get_msg("cox_plot_ajustada") else get_msg("cox_plot_basal")
   }
 
-  p <- ggplot2::ggplot(d, mapeo) +
+  p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$tiempo, y = .data$superv, color = .data$grupo)) +
     ggplot2::geom_step(size = 1) +
-    ggplot2::labs(
-      title = titulo,
-      x = get_msg("km_xlab"),
-      y = get_msg("km_ylab_superv")) +
+    ggplot2::labs(title = titulo,
+                  x = get_msg("km_xlab"), y = get_msg("km_ylab_superv"),
+                  color = "Curva") +
     ggplot2::theme_classic()
 
   suppressMessages(print(p))

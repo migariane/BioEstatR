@@ -1,27 +1,33 @@
-
-#' @title Analisis de supervivencia de Kaplan-Meier (con Nelson-Aalen)
-#' @description Estimacion no parametrica de la funcion de supervivencia por el
-#'   metodo de Kaplan-Meier y de la incidencia acumulada a partir del riesgo
-#'   acumulado de Nelson-Aalen. Incluye la mediana de supervivencia, los
-#'   intervalos de confianza (Greenwood) y, si se indica un factor de
-#'   agrupacion, el contraste de rangos logaritmicos (log-rank).
+#' @title Analisis de supervivencia no parametrico (Kaplan-Meier o Aalen-Nelson)
+#' @description Estimacion no parametrica de la funcion de supervivencia y de la
+#'   incidencia acumulada para datos de tiempo hasta el evento con censura.
+#'   Admite dos estimadores, seleccionables con el argumento \code{metodo}:
+#'   \itemize{
+#'     \item \code{"km"} (Kaplan-Meier): estima la funcion de supervivencia S(t)
+#'       y la incidencia acumulada F(t) = 1 - S(t).
+#'     \item \code{"na"} (Aalen-Nelson): estima el riesgo acumulado H(t) y la
+#'       incidencia acumulada F(t) = 1 - exp(-H(t)).
+#'   }
+#'   Incluye la mediana de supervivencia, los intervalos de confianza y, si se
+#'   indica un factor de agrupacion, el contraste de rangos logaritmicos
+#'   (log-rank).
 #' @param time vector numerico: tiempo de seguimiento (o tiempo hasta el evento).
 #' @param event vector numerico binario: indicador de evento (1 = evento, 0 = censurado).
 #' @param group factor o vector: variable de agrupacion (opcional). Si se indica,
-#'   se estima una curva de supervivencia por grupo y se calcula el log-rank.
-#' @param grf valor logico: si grf=TRUE se incluyen los graficos de la funcion
-#'   de supervivencia y de la incidencia acumulada. Por defecto = TRUE.
+#'   se estima una curva por grupo y se calcula el log-rank.
+#' @param metodo cadena: estimador no parametrico. \code{"km"} para Kaplan-Meier
+#'   (supervivencia e incidencia acumulada) o \code{"na"} para Aalen-Nelson
+#'   (incidencia acumulada). Por defecto = "km".
+#' @param grf valor logico: si grf=TRUE se incluyen los graficos. Por defecto = TRUE.
 #' @param alfa valor real < 1: error alfa (alternativa al nivel de confianza, en
 #'   tanto por uno). Por defecto = .05.
 #' @param conf valor real < 1: nivel de confianza para los intervalos. Por
 #'   defecto = 1-alfa.
 #' @param decs valor entero: precision decimal para la salida. Por defecto = 3.
-#' @return Informe con la tabla de supervivencia (tiempo, riesgo, eventos,
-#'   funcion de supervivencia de Kaplan-Meier, error estandar de Greenwood,
-#'   riesgo acumulado de Nelson-Aalen e incidencia acumulada), la mediana de
-#'   supervivencia y, si procede, el contraste log-rank. Devuelve de forma
-#'   invisible el objeto `survfit` de la libreria `survival`.
-#' @importFrom stats pchisq
+#' @return Informe con la tabla de supervivencia o de incidencia acumulada, la
+#'   mediana de supervivencia y, si procede, el contraste log-rank. Devuelve de
+#'   forma invisible el objeto `survfit` de la libreria `survival`.
+#' @importFrom stats pchisq qnorm
 #' @importFrom survival Surv survfit survdiff
 #' @importFrom ggplot2 ggplot aes geom_step labs theme_classic scale_y_continuous
 #' @export kaplan_meier
@@ -45,15 +51,19 @@
 #' 163-170.
 #' @examples
 #' data(osteo)
-#' # Kaplan-Meier global (supervivencia e incidencia acumulada)
+#' # Estimador de Kaplan-Meier (supervivencia e incidencia acumulada)
 #' kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo, grf = FALSE)
+#'
+#' # Estimador de Aalen-Nelson (incidencia acumulada)
+#' kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo,
+#'              metodo = "na", grf = FALSE)
 #'
 #' # Comparacion de curvas por sexo (log-rank)
 #' kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo,
-#'              group = osteo$sexo)
+#'              group = osteo$sexo, grf = FALSE)
 
-kaplan_meier <- function(time, event, group = NULL, grf = TRUE, alfa = 0.05,
-                         conf = 1 - alfa, decs = 3) {
+kaplan_meier <- function(time, event, group = NULL, metodo = "km", grf = TRUE,
+                         alfa = 0.05, conf = 1 - alfa, decs = 3) {
 
   # --- Validacion de entrada ------------------------------------------------
   if (missing(time) || missing(event)) {
@@ -74,6 +84,10 @@ kaplan_meier <- function(time, event, group = NULL, grf = TRUE, alfa = 0.05,
   }
   if (any(time < 0)) {
     stop("'time' no puede contener valores negativos.")
+  }
+  metodo <- match.arg(tolower(metodo), c("km", "na"))
+  if (!metodo %in% c("km", "na")) {
+    stop("'metodo' debe ser 'km' (Kaplan-Meier) o 'na' (Aalen-Nelson).")
   }
 
   # --- Coherencia alfa / conf ----------------------------------------------
@@ -103,19 +117,36 @@ kaplan_meier <- function(time, event, group = NULL, grf = TRUE, alfa = 0.05,
 
   s <- summary(fit)
 
-  # --- Tabla de supervivencia ----------------------------------------------
-  d <- data.frame(
-    tiempo   = s$time,
-    riesgo   = s$n.risk,
-    eventos  = s$n.event,
-    censuras = s$n.censor,
-    superv   = s$surv,
-    ee       = s$std.err,
-    ic_inf   = s$lower,
-    ic_sup   = s$upper,
-    na_cum   = s$cumhaz,
-    inc_acum = 1 - s$surv
-  )
+  # --- Tabla segun el estimador --------------------------------------------
+  if (metodo == "km") {
+    d <- data.frame(
+      tiempo   = s$time,
+      riesgo   = s$n.risk,
+      eventos  = s$n.event,
+      censuras = s$n.censor,
+      superv   = s$surv,
+      ee       = s$std.err,
+      ic_inf   = s$lower,
+      ic_sup   = s$upper,
+      inc_acum = 1 - s$surv
+    )
+  } else {
+    # Aalen-Nelson: riesgo acumulado H(t) e incidencia acumulada F(t) = 1-exp(-H)
+    z <- stats::qnorm(1 - alfa / 2)
+    h_lo <- pmax(0, s$cumhaz - z * s$std.chaz)
+    h_up <- s$cumhaz + z * s$std.chaz
+    d <- data.frame(
+      tiempo       = s$time,
+      riesgo       = s$n.risk,
+      eventos      = s$n.event,
+      censuras     = s$n.censor,
+      riesgo_acum  = s$cumhaz,
+      ee           = s$std.chaz,
+      ic_inf       = h_lo,
+      ic_sup       = h_up,
+      inc_acum     = 1 - exp(-s$cumhaz)
+    )
+  }
   if (!is.null(s$strata)) {
     if (is.factor(s$strata)) {
       labs <- sub("^.*=", "", levels(s$strata))
@@ -139,7 +170,11 @@ kaplan_meier <- function(time, event, group = NULL, grf = TRUE, alfa = 0.05,
 
   # --- Salida por consola --------------------------------------------------
   cat("\n")
-  cat(get_msg("km_title"), "\n")
+  if (metodo == "km") {
+    cat(get_msg("km_title"), "\n")
+  } else {
+    cat(get_msg("na_title"), "\n")
+  }
   cat("----------------------------------------------------------------\n")
   cat(get_msg("info_muestral"), "\n\n")
   cat("  N total: ", n_total, "\n")
@@ -173,7 +208,11 @@ kaplan_meier <- function(time, event, group = NULL, grf = TRUE, alfa = 0.05,
   }
   cat("\n")
 
-  cat(get_msg("km_tabla"), "\n")
+  if (metodo == "km") {
+    cat(get_msg("km_tabla"), "\n")
+  } else {
+    cat(get_msg("na_tabla"), "\n")
+  }
   t_salida <- d
   cols_num <- names(t_salida)[vapply(t_salida, is.numeric, logical(1))]
   cols_num <- setdiff(cols_num, c("tiempo", "riesgo", "eventos", "censuras"))
@@ -186,41 +225,57 @@ kaplan_meier <- function(time, event, group = NULL, grf = TRUE, alfa = 0.05,
 
   # --- Graficos ------------------------------------------------------------
   if (grf) {
-    .plot_km(d, grupo = grupo)
+    .plot_km(d, grupo = grupo, metodo = metodo)
   }
 
   invisible(fit)
 }
 
 # -----------------------------------------------------------------------------
-# Grafico de la funcion de supervivencia y de la incidencia acumulada
+# Graficos de supervivencia / incidencia acumulada
 # -----------------------------------------------------------------------------
-.plot_km <- function(d, grupo = FALSE) {
+.plot_km <- function(d, grupo = FALSE, metodo = "km") {
   if (!requireNamespace("ggplot2", quietly = TRUE)) return(invisible(NULL))
 
-  mapeo <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$superv, color = .data$grupo)
-           else ggplot2::aes(x = .data$tiempo, y = .data$superv)
+  if (metodo == "km") {
+    # (1) funcion de supervivencia
+    mapeo1 <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$superv, color = .data$grupo)
+              else ggplot2::aes(x = .data$tiempo, y = .data$superv)
+    p1 <- ggplot2::ggplot(d, mapeo1) +
+      ggplot2::geom_step(size = 1) +
+      ggplot2::labs(title = get_msg("km_plot_superv"),
+                    x = get_msg("km_xlab"), y = get_msg("km_ylab_superv")) +
+      ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
+      ggplot2::theme_classic()
 
-  p1 <- ggplot2::ggplot(d, mapeo) +
-    ggplot2::geom_step(size = 1) +
-    ggplot2::labs(
-      title = get_msg("km_plot_superv"),
-      x = get_msg("km_xlab"),
-      y = get_msg("km_ylab_superv")) +
-    ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
-    ggplot2::theme_classic()
+    # (2) incidencia acumulada F(t) = 1 - S(t)
+    mapeo2 <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$inc_acum, color = .data$grupo)
+              else ggplot2::aes(x = .data$tiempo, y = .data$inc_acum)
+    p2 <- ggplot2::ggplot(d, mapeo2) +
+      ggplot2::geom_step(size = 1) +
+      ggplot2::labs(title = get_msg("km_plot_inc"),
+                    x = get_msg("km_xlab"), y = get_msg("km_ylab_inc")) +
+      ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
+      ggplot2::theme_classic()
+  } else {
+    # Aalen-Nelson: (1) incidencia acumulada, (2) riesgo acumulado
+    mapeo1 <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$inc_acum, color = .data$grupo)
+              else ggplot2::aes(x = .data$tiempo, y = .data$inc_acum)
+    p1 <- ggplot2::ggplot(d, mapeo1) +
+      ggplot2::geom_step(size = 1) +
+      ggplot2::labs(title = get_msg("na_plot_inc"),
+                    x = get_msg("km_xlab"), y = get_msg("km_ylab_inc")) +
+      ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
+      ggplot2::theme_classic()
 
-  mapeo2 <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$inc_acum, color = .data$grupo)
-            else ggplot2::aes(x = .data$tiempo, y = .data$inc_acum)
-
-  p2 <- ggplot2::ggplot(d, mapeo2) +
-    ggplot2::geom_step(size = 1) +
-    ggplot2::labs(
-      title = get_msg("km_plot_inc"),
-      x = get_msg("km_xlab"),
-      y = get_msg("km_ylab_inc")) +
-    ggplot2::scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.25)) +
-    ggplot2::theme_classic()
+    mapeo2 <- if (grupo) ggplot2::aes(x = .data$tiempo, y = .data$riesgo_acum, color = .data$grupo)
+              else ggplot2::aes(x = .data$tiempo, y = .data$riesgo_acum)
+    p2 <- ggplot2::ggplot(d, mapeo2) +
+      ggplot2::geom_step(size = 1) +
+      ggplot2::labs(title = get_msg("na_plot_haz"),
+                    x = get_msg("km_xlab"), y = get_msg("na_ylab_haz")) +
+      ggplot2::theme_classic()
+  }
 
   suppressMessages(print(p1))
   suppressMessages(print(p2))

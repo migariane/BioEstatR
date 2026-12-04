@@ -38,16 +38,21 @@ get_msg <- function(key) {
       rls_error_est_res = "Error est\u00e1ndar residual:",
       rls_test_normalidad = "Test de normalidad residual (Shapiro-Wilk):",
       # Analisis de supervivencia (KM / tabla de vida / Cox)
-      km_title = "An\u00e1lisis de supervivencia de Kaplan-Meier (con Nelson-Aalen)",
+      km_title = "An\u00e1lisis de supervivencia de Kaplan-Meier",
       km_estratos = "# Distribuci\u00f3n por grupo ---",
       logrank = "# Contraste de rangos logar\u00edtmicos (log-rank) ---",
       km_mediana = "# Mediana de supervivencia ---",
       km_tabla = "# Tabla de supervivencia (Kaplan-Meier y Nelson-Aalen) ---",
       km_plot_superv = "Funci\u00f3n de supervivencia (Kaplan-Meier)",
-      km_plot_inc = "Incidencia acumulada (Nelson-Aalen)",
+      km_plot_inc = "Incidencia acumulada (Kaplan-Meier)",
       km_xlab = "Tiempo",
       km_ylab_superv = "Supervivencia S(t)",
       km_ylab_inc = "Incidencia acumulada F(t)",
+      na_title = "An\u00e1lisis de supervivencia de Aalen-Nelson (incidencia acumulada)",
+      na_tabla = "# Tabla de Aalen-Nelson (incidencia acumulada) ---",
+      na_plot_inc = "Incidencia acumulada (Aalen-Nelson)",
+      na_plot_haz = "Riesgo acumulado H(t) (Aalen-Nelson)",
+      na_ylab_haz = "Riesgo acumulado H(t)",
       lt_title = "Tabla de vida (actuarial)",
       lt_tabla = "# Tabla de vida actuarial ---",
       lt_nota = "q: probabilidad condicional de evento en el intervalo; p: probabilidad condicional de supervivencia; superv: supervivencia acumulada S(t); se: error est\u00e1ndar de Greenwood; hazard: tasa de incidencia del intervalo (eventos / personas-tiempo).",
@@ -61,7 +66,10 @@ get_msg <- function(key) {
       cox_conc = "# Capacidad predictiva ---",
       ph_test = "# Contraste de riesgos proporcionales (Schoenfeld) ---",
       cox_plot_basal = "Supervivencia basal (modelo de Cox)",
-      cox_plot_ajustada = "Supervivencia ajustada (modelo de Cox)"
+      cox_plot_ajustada = "Supervivencia ajustada (modelo de Cox)",
+      cox_plot_overall = "Supervivencia global (Kaplan-Meier)",
+      cox_plot_both = "Supervivencia global y ajustada (Cox)",
+      cox_label_overall = "Global"
     ),
     en = list(
       rlm_title = "Multiple Linear Regression",
@@ -94,16 +102,21 @@ get_msg <- function(key) {
       rls_error_est_res = "Residual standard error:",
       rls_test_normalidad = "Residual normality test (Shapiro-Wilk):",
       # Survival analysis (KM / life table / Cox)
-      km_title = "Kaplan-Meier survival analysis (with Nelson-Aalen)",
+      km_title = "Kaplan-Meier survival analysis",
       km_estratos = "# Distribution by group ---",
       logrank = "# Log-rank test ---",
       km_mediana = "# Median survival ---",
       km_tabla = "# Survival table (Kaplan-Meier and Nelson-Aalen) ---",
       km_plot_superv = "Survival function (Kaplan-Meier)",
-      km_plot_inc = "Cumulative incidence (Nelson-Aalen)",
+      km_plot_inc = "Cumulative incidence (Kaplan-Meier)",
       km_xlab = "Time",
       km_ylab_superv = "Survival S(t)",
       km_ylab_inc = "Cumulative incidence F(t)",
+      na_title = "Aalen-Nelson survival analysis (cumulative incidence)",
+      na_tabla = "# Aalen-Nelson table (cumulative incidence) ---",
+      na_plot_inc = "Cumulative incidence (Aalen-Nelson)",
+      na_plot_haz = "Cumulative hazard H(t) (Aalen-Nelson)",
+      na_ylab_haz = "Cumulative hazard H(t)",
       lt_title = "Life table (actuarial)",
       lt_tabla = "# Actuarial life table ---",
       lt_nota = "q: conditional probability of event in the interval; p: conditional probability of survival; superv: cumulative survival S(t); se: Greenwood standard error; hazard: interval incidence rate (events / person-time).",
@@ -117,7 +130,10 @@ get_msg <- function(key) {
       cox_conc = "# Predictive capacity ---",
       ph_test = "# Proportional hazards test (Schoenfeld) ---",
       cox_plot_basal = "Baseline survival (Cox model)",
-      cox_plot_ajustada = "Adjusted survival (Cox model)"
+      cox_plot_ajustada = "Adjusted survival (Cox model)",
+      cox_plot_overall = "Overall survival (Kaplan-Meier)",
+      cox_plot_both = "Overall and adjusted survival (Cox)",
+      cox_label_overall = "Overall"
     )
   )
   

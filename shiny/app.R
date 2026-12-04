@@ -989,7 +989,8 @@ ui <- navbarPage(
         uiOutput("ui_surv_dataset"),
         radioButtons("surv_tipo", "Tipo de analisis",
           choices = c(
-            "Kaplan-Meier (y Nelson-Aalen)" = "km",
+            "Kaplan-Meier (supervivencia e incidencia)" = "km",
+            "Aalen-Nelson (incidencia acumulada)" = "na",
             "Tabla de vida (actuarial)" = "tabla_vida",
             "Regresion de Cox (multivariable)" = "cox"
           ),
@@ -997,7 +998,7 @@ ui <- navbarPage(
         uiOutput("ui_surv_time"),
         uiOutput("ui_surv_event"),
         conditionalPanel(
-          "input.surv_tipo == 'km'",
+          "input.surv_tipo == 'km' || input.surv_tipo == 'na'",
           uiOutput("ui_surv_group")
         ),
         conditionalPanel(
@@ -1008,6 +1009,13 @@ ui <- navbarPage(
         conditionalPanel(
           "input.surv_tipo == 'cox'",
           uiOutput("ui_surv_covars"),
+          radioButtons("surv_plot_tipo", "Grafico de supervivencia",
+            choices = c(
+              "Ajustada (Cox)" = "adjusted",
+              "Global (Kaplan-Meier)" = "overall",
+              "Ambas" = "both"
+            ),
+            selected = "both"),
           p(class = "ayuda",
             "Ajusta el modelo de riesgos proporcionales de Cox con las ",
             "variables explicativas seleccionadas.")
@@ -2017,7 +2025,7 @@ server <- function(input, output, session) {
 
     tipo <- input$surv_tipo
 
-    if (identical(tipo, "km")) {
+    if (tipo %in% c("km", "na")) {
       grupo <- NULL
       grupo_code <- ""
       if (!is.null(input$surv_group) && nzchar(input$surv_group)) {
@@ -2025,14 +2033,14 @@ server <- function(input, output, session) {
         grupo_code <- paste0(", group = ", code_var(df, input$surv_group))
       }
       r <- capturar(kaplan_meier(time = tiempo, event = evento, group = grupo,
-                                 grf = FALSE, alfa = input$surv_alfa,
+                                 metodo = tipo, grf = FALSE, alfa = input$surv_alfa,
                                  decs = input$surv_decs))
       code <- paste0("library(BioEstatR)\n",
                      "kaplan_meier(time = ", code_var(df, input$surv_time), ",\n",
                      "             event = ", code_var(df, input$surv_event),
                      grupo_code, ",\n",
-                     "             grf = TRUE, alfa = ", input$surv_alfa,
-                     ", decs = ", input$surv_decs, ")")
+                     "             metodo = \"", tipo, "\", grf = TRUE, alfa = ",
+                     input$surv_alfa, ", decs = ", input$surv_decs, ")")
     } else if (identical(tipo, "tabla_vida")) {
       intervalo <- if (isTRUE(input$surv_intervalo > 0)) input$surv_intervalo else NULL
       r <- capturar(tabla_vida(time = tiempo, event = evento, intervalo = intervalo,
@@ -2055,14 +2063,14 @@ server <- function(input, output, session) {
       form <- stats::as.formula(paste0(
         "survival::Surv(", input$surv_time, ", ", input$surv_event, ") ~ ",
         paste(covars, collapse = " + ")))
-      r <- capturar(rcox(form, data = df, grf = FALSE, alfa = input$surv_alfa,
-                         decs = input$surv_decs))
+      r <- capturar(rcox(form, data = df, plot = input$surv_plot_tipo, grf = FALSE,
+                         alfa = input$surv_alfa, decs = input$surv_decs))
       code <- paste0("library(BioEstatR)\n",
                      "rcox(survival::Surv(", input$surv_time, ", ",
                      input$surv_event, ") ~ ",
                      paste(covars, collapse = " + "), ", data = datos,\n",
-                     "     grf = TRUE, alfa = ", input$surv_alfa,
-                     ", decs = ", input$surv_decs, ")")
+                     "     plot = \"", input$surv_plot_tipo, "\", grf = TRUE, alfa = ",
+                     input$surv_alfa, ", decs = ", input$surv_decs, ")")
     }
 
     ultimo$surv_out <- r$texto
@@ -2085,13 +2093,14 @@ server <- function(input, output, session) {
 
     # La salida de texto (cat) se descarta; solo interesa el grafico.
     capture.output({
-      if (identical(tipo, "km")) {
+      if (tipo %in% c("km", "na")) {
         grupo <- NULL
         if (!is.null(input$surv_group) && nzchar(input$surv_group)) {
           grupo <- droplevels(as.factor(df[[input$surv_group]]))
         }
         kaplan_meier(time = tiempo, event = evento, group = grupo,
-                     grf = TRUE, alfa = input$surv_alfa, decs = input$surv_decs)
+                     metodo = tipo, grf = TRUE, alfa = input$surv_alfa,
+                     decs = input$surv_decs)
       } else if (identical(tipo, "tabla_vida")) {
         intervalo <- if (isTRUE(input$surv_intervalo > 0)) input$surv_intervalo else NULL
         tabla_vida(time = tiempo, event = evento, intervalo = intervalo,
@@ -2102,8 +2111,8 @@ server <- function(input, output, session) {
         form <- stats::as.formula(paste0(
           "survival::Surv(", input$surv_time, ", ", input$surv_event, ") ~ ",
           paste(covars, collapse = " + ")))
-        rcox(form, data = df, grf = TRUE, alfa = input$surv_alfa,
-             decs = input$surv_decs)
+        rcox(form, data = df, plot = input$surv_plot_tipo, grf = TRUE,
+             alfa = input$surv_alfa, decs = input$surv_decs)
       }
     })
   })

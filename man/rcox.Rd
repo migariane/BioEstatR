@@ -8,6 +8,7 @@ rcox(
   f,
   data = NULL,
   pred = NULL,
+  plot = "adjusted",
   grf = TRUE,
   alfa = 0.05,
   conf = 1 - alfa,
@@ -24,8 +25,13 @@ ej. \code{survival::Surv(tiempo, evento) ~ x1 + x2}.}
 de supervivencia ajustadas por el modelo (opcional). Si es NULL se
 representa la supervivencia basal.}
 
+\item{plot}{cadena: tipo de grafico de supervivencia. \code{"overall"} para la
+supervivencia global (Kaplan-Meier, sin ajustar), \code{"adjusted"} para la
+supervivencia ajustada por el modelo de Cox, o \code{"both"} para ambas.
+Por defecto = "adjusted".}
+
 \item{grf}{valor logico: si grf=TRUE se incluye el grafico de la funcion de
-supervivencia (basal o ajustada a los valores de pred). Por defecto = TRUE.}
+supervivencia. Por defecto = TRUE.}
 
 \item{alfa}{valor real < 1: error alfa (alternativa al nivel de confianza, en
 tanto por uno). Por defecto = .05.}
@@ -55,10 +61,12 @@ data(osteo)
 rcox(survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc, data = osteo,
      grf = FALSE)
 
-# Curvas de supervivencia ajustadas para dos perfiles de paciente
+# Curvas de supervivencia global y ajustada para dos perfiles de paciente
 perfiles <- data.frame(edad = c(25, 50), imc = c(22, 30))
+\dontrun{
 rcox(survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc, data = osteo,
-     pred = perfiles)
+     pred = perfiles, plot = "both")
+}
 }
 \references{
 Cox, D. R. (1972). Regression models and life-tables. Journal of the Royal

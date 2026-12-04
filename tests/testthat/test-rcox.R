@@ -30,3 +30,13 @@ test_that("rcox valida la entrada", {
   expect_error(rcox(imc ~ edad))
   expect_error(rcox("no es una formula"))
 })
+
+test_that("rcox admite los tipos de grafico overall/ajustado/ambos", {
+  data(osteo)
+  for (pt in c("overall", "adjusted", "both")) {
+    expect_error(
+      capture.output(rcox(survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc,
+                          data = osteo, plot = pt, grf = FALSE)),
+      NA)
+  }
+})
