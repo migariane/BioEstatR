@@ -73,6 +73,7 @@ Incluye la mediana de supervivencia, los intervalos de confianza y, si se
 <span>  <span class="va">event</span>,</span>
 <span>  group <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  metodo <span class="op">=</span> <span class="st">"km"</span>,</span>
+<span>  figura <span class="op">=</span> <span class="st">"supervivencia"</span>,</span>
 <span>  grf <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  alfa <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  conf <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">alfa</span>,</span>
@@ -101,6 +102,13 @@ se estima una curva por grupo y se calcula el log-rank.</p></dd>
 <dd><p>cadena: estimador no parametrico. <code>"km"</code> para Kaplan-Meier
 (supervivencia e incidencia acumulada) o <code>"na"</code> para Aalen-Nelson
 (incidencia acumulada). Por defecto = "km".</p></dd>
+
+
+<dt id="arg-figura">figura<a class="anchor" aria-label="anchor" href="#arg-figura"></a></dt>
+<dd><p>cadena: que representa el grafico para Kaplan-Meier.
+<code>"supervivencia"</code> para la funcion de supervivencia S(t) o
+<code>"incidencia"</code> para la incidencia acumulada F(t) = 1 - S(t).
+Solo afecta a <code>metodo = "km"</code>. Por defecto = "supervivencia".</p></dd>
 
 
 <dt id="arg-grf">grf<a class="anchor" aria-label="anchor" href="#arg-grf"></a></dt>
@@ -164,7 +172,7 @@ statistics arising in its consideration. Cancer Chemotherapy Reports, 50(3),
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Mediana de supervivencia --- </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Mediana de supervivencia: No alcanzada</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Tabla de supervivencia (Kaplan-Meier y Nelson-Aalen) --- </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Tabla de supervivencia (Kaplan-Meier) --- </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  tiempo riesgo eventos censuras superv    ee ic_inf ic_sup inc_acum</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     1.0     94       8        0  0.915 0.029  0.860  0.973    0.085</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     1.1     86       1        0  0.904 0.030  0.847  0.966    0.096</span>
@@ -242,7 +250,7 @@ statistics arising in its consideration. Cancer Chemotherapy Reports, 50(3),
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Hombre No alcanzada</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   Mujer No alcanzada</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Tabla de supervivencia (Kaplan-Meier y Nelson-Aalen) --- </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # Tabla de supervivencia (Kaplan-Meier) --- </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  tiempo riesgo eventos censuras superv    ee ic_inf ic_sup inc_acum  grupo</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     1.0     45       3        0  0.933 0.037  0.863  1.000    0.067 Hombre</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     1.1     42       1        0  0.911 0.042  0.832  0.998    0.089 Hombre</span>

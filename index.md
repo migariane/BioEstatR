@@ -8,8 +8,15 @@ interactiva](https://img.shields.io/badge/%E2%96%B6%20Abrir%20la%20aplicaci%C3%B
 web](https://img.shields.io/badge/Sitio-web%20del%20paquete-0d6efd?style=for-the-badge)](https://migariane.github.io/BioEstatR/)
 [![Libro](https://img.shields.io/badge/Libro-Matem%C3%A1tica%20Estad%C3%ADstica%20M%C3%A9dica%20con%20R-6f42c1?style=for-the-badge)](https://migariane.github.io/MatematicaEstadisticaMedicinaR/)
 
-**Authors**: Pedro Femia, Miguel Angel Luque Fernandez **Biostatistics
-Faculty of Medicine - University of Granada**
+**Autores**:
+
+- **Pedro Femia Marzo** — Departamento de Estadística e Investigación
+  Operativa, Universidad de Granada · <pfemia@ugr.es>
+- **Miguel Ángel Luque Fernández** — Departamento de Estadística e
+  Investigación Operativa, Universidad de Granada ·
+  [maluque.netlify.app](https://maluque.netlify.app) · <mluquefe@ugr.es>
+
+**Biostatistics Faculty of Medicine - University of Granada**
 
 - Contacto: <pfemia@ugr.es>, <mluquefe@ugr.es>
 

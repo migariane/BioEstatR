@@ -413,7 +413,7 @@ kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo,
 #>  Hombre No alcanzada
 #>   Mujer No alcanzada
 #> 
-#> # Tabla de supervivencia (Kaplan-Meier y Nelson-Aalen) --- 
+#> # Tabla de supervivencia (Kaplan-Meier) --- 
 #>  tiempo riesgo eventos censuras superv    ee ic_inf ic_sup inc_acum  grupo
 #>     1.0     45       3        0  0.933 0.037  0.863  1.000    0.067 Hombre
 #>     1.1     42       1        0  0.911 0.042  0.832  0.998    0.089 Hombre

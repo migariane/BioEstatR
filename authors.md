@@ -2,9 +2,13 @@
 
 ## Authors
 
-- **Pedro Femia Marzo**. Author, maintainer.
+- **Pedro Femia Marzo**. Author, maintainer.  
+  Departamento de Estadistica e Investigacion Operativa, Universidad de
+  Granada
 
-- **Miguel Angel Luque Fernandez**. Author, maintainer.
+- **Miguel Angel Luque Fernandez**. Author, maintainer.  
+  Departamento de Estadistica e Investigacion Operativa, Universidad de
+  Granada,https://maluque.netlify.app
 
 ## Citation
 

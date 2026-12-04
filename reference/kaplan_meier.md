@@ -22,6 +22,7 @@ kaplan_meier(
   event,
   group = NULL,
   metodo = "km",
+  figura = "supervivencia",
   grf = TRUE,
   alfa = 0.05,
   conf = 1 - alfa,
@@ -50,6 +51,13 @@ kaplan_meier(
   cadena: estimador no parametrico. `"km"` para Kaplan-Meier
   (supervivencia e incidencia acumulada) o `"na"` para Aalen-Nelson
   (incidencia acumulada). Por defecto = "km".
+
+- figura:
+
+  cadena: que representa el grafico para Kaplan-Meier. `"supervivencia"`
+  para la funcion de supervivencia S(t) o `"incidencia"` para la
+  incidencia acumulada F(t) = 1 - S(t). Solo afecta a `metodo = "km"`.
+  Por defecto = "supervivencia".
 
 - grf:
 
@@ -118,7 +126,7 @@ kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo, grf = FALSE)
 #> # Mediana de supervivencia --- 
 #>   Mediana de supervivencia: No alcanzada
 #> 
-#> # Tabla de supervivencia (Kaplan-Meier y Nelson-Aalen) --- 
+#> # Tabla de supervivencia (Kaplan-Meier) --- 
 #>  tiempo riesgo eventos censuras superv    ee ic_inf ic_sup inc_acum
 #>     1.0     94       8        0  0.915 0.029  0.860  0.973    0.085
 #>     1.1     86       1        0  0.904 0.030  0.847  0.966    0.096
@@ -196,7 +204,7 @@ kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo,
 #>  Hombre No alcanzada
 #>   Mujer No alcanzada
 #> 
-#> # Tabla de supervivencia (Kaplan-Meier y Nelson-Aalen) --- 
+#> # Tabla de supervivencia (Kaplan-Meier) --- 
 #>  tiempo riesgo eventos censuras superv    ee ic_inf ic_sup inc_acum  grupo
 #>     1.0     45       3        0  0.933 0.037  0.863  1.000    0.067 Hombre
 #>     1.1     42       1        0  0.911 0.042  0.832  0.998    0.089 Hombre
