@@ -721,7 +721,14 @@ ui <- navbarPage(
       mainPanel(
         width = 9,
         div(class = "card-ugr", h4("Test de normalidad"),
-            caja_resultado("norm_out", "norm_code", "norm_dl"),
+            caja_resultado("norm_out", "norm_code", "norm_dl")),
+        div(class = "card-ugr",
+            h4("Graficos"),
+            div(class = "result-actions",
+                downloadButton("norm_dl_plot_png", "Grafico (PNG)",
+                               class = "btn-sm btn-success"),
+                downloadButton("norm_dl_plot_pdf", "Grafico (PDF)",
+                               class = "btn-sm btn-outline-secondary")),
             plotOutput("norm_plot", height = "420px"))
       )
     )
@@ -738,15 +745,36 @@ ui <- navbarPage(
           choices = c(
             "Una muestra" = "una",
             "Dos muestras independientes" = "dos",
-            "Dos muestras relacionadas (medidas repetidas)" = "rel"
+            "Dos muestras relacionadas (medidas repetidas)" = "rel",
+            "Mas de dos muestras (ANOVA / Kruskal-Wallis)" = "mas"
           ),
           selected = "una"),
-        radioButtons("t_fuente", "Origen de los datos",
+        radioButtons("t_metodo", "Metodo de contraste",
           choices = c(
-            "Datos resumidos (manual)" = "manual",
-            "Variables de los datos cargados" = "datos"
+            "Parametrico (t de Student / ANOVA)" = "par",
+            "No parametrico (Wilcoxon / Kruskal-Wallis)" = "nopar"
           ),
-          selected = "manual"),
+          selected = "par"),
+        conditionalPanel(
+          "input.t_tipo != 'mas'",
+          radioButtons("t_fuente", "Origen de los datos",
+            choices = c(
+              "Datos resumidos (manual)" = "manual",
+              "Variables de los datos cargados" = "datos"
+            ),
+            selected = "manual"),
+          p(class = "ayuda",
+            "El metodo no parametrico requiere los datos en bruto ",
+            "(origen 'Variables de los datos cargados').")
+        ),
+        conditionalPanel(
+          "input.t_tipo == 'mas'",
+          p(class = "ayuda",
+            "Compare una variable numerica entre tres o mas grupos: ",
+            "ANOVA (parametrico) o Kruskal-Wallis (no parametrico)."),
+          uiOutput("ui_t_mas_y"),
+          uiOutput("ui_t_mas_g")
+        ),
 
         # ---- Una muestra: datos manuales
         conditionalPanel(
@@ -838,8 +866,19 @@ ui <- navbarPage(
       mainPanel(
         width = 9,
         div(class = "card-ugr",
-            h4("Comparacion de medias (t de Student)"),
-            caja_resultado("t_out", "t_code", "t_dl"))
+            h4("Comparacion de medias"),
+            caja_resultado("t_out", "t_code", "t_dl")),
+        conditionalPanel(
+          "input.t_tipo == 'mas'",
+          div(class = "card-ugr",
+              h4("Graficos"),
+              div(class = "result-actions",
+                  downloadButton("t_dl_plot_png", "Grafico (PNG)",
+                                 class = "btn-sm btn-success"),
+                  downloadButton("t_dl_plot_pdf", "Grafico (PDF)",
+                                 class = "btn-sm btn-outline-secondary")),
+              plotOutput("t_plot", height = "420px"))
+        )
       )
     )
   ),
@@ -978,6 +1017,11 @@ ui <- navbarPage(
           "input.reg_tipo == 'rls' || input.reg_tipo == 'rlogits'",
           div(class = "card-ugr",
               h4("Graficos del modelo"),
+              div(class = "result-actions",
+                  downloadButton("reg_dl_plot_png", "Grafico (PNG)",
+                                 class = "btn-sm btn-success"),
+                  downloadButton("reg_dl_plot_pdf", "Grafico (PDF)",
+                                 class = "btn-sm btn-outline-secondary")),
               plotOutput("reg_plot", height = "520px"))
         )
       )
@@ -1456,6 +1500,25 @@ server <- function(input, output, session) {
       selected = if (length(num) > 1) num[2] else num[1])
   })
 
+  # ---- Selectores para mas de dos muestras (ANOVA / Kruskal-Wallis) ----------
+  output$ui_t_mas_y <- renderUI({
+    df <- datos()
+    num <- vars_num(df)
+    if (!length(num)) num <- names(df)
+    selectInput("t_mas_y", "Variable respuesta (numerica)",
+      choices = num,
+      selected = if ("imc" %in% num) "imc" else num[1])
+  })
+
+  output$ui_t_mas_g <- renderUI({
+    df <- datos()
+    cats <- vars_cat(df)
+    if (!length(cats)) cats <- names(df)
+    selectInput("t_mas_g", "Variable de agrupacion (3 o mas grupos)",
+      choices = cats,
+      selected = if ("grupo_edad" %in% cats) "grupo_edad" else cats[1])
+  })
+
   # ---- Descriptiva ----------------------------------------------------------
   observeEvent(input$descr_go, {
     req(input$descr_vars)
@@ -1529,12 +1592,143 @@ server <- function(input, output, session) {
     })
   })
 
+  # ---- Descarga de los graficos de normalidad (PNG y PDF) -------------------
+  descargar_grafico_normalidad <- function(file, formato) {
+    df <- shiny::isolate(datos())
+    x <- df[[input$norm_var]]
+    if (formato == "png") {
+      grDevices::png(file, width = 900, height = 450, res = 110)
+    } else {
+      grDevices::pdf(file, width = 11, height = 5.5)
+    }
+    on.exit(grDevices::dev.off(), add = TRUE)
+    graf_normal(x, input$norm_var)
+    invisible(NULL)
+  }
+
+  output$norm_dl_plot_png <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_normalidad_", format(Sys.time(), "%Y%m%d_%H%M"), ".png")
+    },
+    content = function(file) descargar_grafico_normalidad(file, "png")
+  )
+
+  output$norm_dl_plot_pdf <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_normalidad_", format(Sys.time(), "%Y%m%d_%H%M"), ".pdf")
+    },
+    content = function(file) descargar_grafico_normalidad(file, "pdf")
+  )
+
   # ---- t de Student (1 muestra, 2 independientes, 2 relacionadas) -----------
   observeEvent(input$t_go, {
     estudio <- isTRUE(input$t_estudio)
     potencia <- if (estudio) input$t_potencia else 0.8
     beta <- 1 - potencia
     delta <- if (estudio) input$t_delta else 0
+
+    # ---- Mas de dos muestras (ANOVA / Kruskal-Wallis) o no parametrico --------
+    if (identical(input$t_tipo, "mas") || identical(input$t_metodo, "nopar")) {
+      df <- datos()
+
+      if (identical(input$t_tipo, "mas")) {
+        req(input$t_mas_y, input$t_mas_g)
+        validate(
+          need(all(c(input$t_mas_y, input$t_mas_g) %in% names(df)),
+               "Variables no validas."),
+          need(is.numeric(df[[input$t_mas_y]]),
+               "La variable respuesta debe ser numerica.")
+        )
+        y <- df[[input$t_mas_y]]
+        g <- droplevels(as.factor(df[[input$t_mas_g]]))
+        validate(need(nlevels(g) >= 2,
+                      "La variable de agrupacion necesita al menos 2 niveles."))
+
+        if (identical(input$t_metodo, "nopar")) {
+          kt <- stats::kruskal.test(y ~ g)
+          r <- capturar(print(kt))
+          r$texto <- paste0(
+            "# Kruskal-Wallis (comparacion de k grupos independientes)\n",
+            "Variable respuesta: ", input$t_mas_y,
+            "\nAgrupacion: ", input$t_mas_g, "\n\n", r$texto)
+          code <- paste0("library(BioEstatR)\n",
+                         "# Kruskal-Wallis (comparacion de k grupos)\n",
+                         "kruskal.test(datos$", input$t_mas_y,
+                         " ~ as.factor(datos$", input$t_mas_g, "))")
+        } else {
+          aov_obj <- stats::aov(y ~ g)
+          suma <- summary(aov_obj)
+          medias <- tapply(y, g, function(z) round(mean(z, na.rm = TRUE), 3))
+          r <- capturar(print(suma))
+          r$texto <- paste0(
+            "# ANOVA de una via (comparacion de k grupos independientes)\n",
+            "Variable respuesta: ", input$t_mas_y,
+            "\nAgrupacion: ", input$t_mas_g, "\n\n",
+            paste(capture.output(print(data.frame(grupo = names(medias),
+                                                  media = as.numeric(medias)),
+                                          row.names = FALSE)), collapse = "\n"),
+            "\n\n", r$texto)
+          code <- paste0("library(BioEstatR)\n",
+                         "# ANOVA de una via\n",
+                         "summary(aov(datos$", input$t_mas_y,
+                         " ~ as.factor(datos$", input$t_mas_g, ")))")
+        }
+      } else {
+        # No parametrico para una / dos / relacionadas
+        validate(need(identical(input$t_fuente, "datos"),
+                      "El metodo no parametrico requiere los datos en bruto. Elija 'Variables de los datos cargados'."))
+        if (identical(input$t_tipo, "una")) {
+          req(input$t_una_var)
+          validate(need(input$t_una_var %in% names(df), "Variable no valida."),
+                   need(is.numeric(df[[input$t_una_var]]),
+                        "La variable debe ser numerica."))
+          wt <- stats::wilcox.test(df[[input$t_una_var]],
+                                   mu = input$t_data_una_m0, conf.int = TRUE)
+          r <- capturar(print(wt))
+          r$texto <- paste0("# Wilcoxon (una muestra)\nVariable: ",
+                            input$t_una_var, "\n\n", r$texto)
+          code <- paste0("library(BioEstatR)\n",
+                         "# Wilcoxon (una muestra)\n",
+                         "wilcox.test(datos$", input$t_una_var,
+                         ", mu = ", num_fmt(input$t_data_una_m0),
+                         ", conf.int = TRUE)")
+        } else if (identical(input$t_tipo, "dos")) {
+          req(input$t_dos_y, input$t_dos_g)
+          validate(need(all(c(input$t_dos_y, input$t_dos_g) %in% names(df)),
+                        "Variables no validas."))
+          g <- droplevels(as.factor(df[[input$t_dos_g]]))
+          validate(need(nlevels(g) == 2,
+                        "La variable de agrupacion debe tener exactamente 2 niveles."))
+          r <- capturar(testwx(m = df[[input$t_dos_y]], grupos = g, grf = FALSE))
+          code <- paste0("library(BioEstatR)\n",
+                         "# Mann-Whitney / Wilcoxon (dos muestras independientes)\n",
+                         "testwx(m = datos$", input$t_dos_y,
+                         ", grupos = datos$", input$t_dos_g, ", grf = FALSE)")
+        } else {
+          req(input$t_rel_v1, input$t_rel_v2)
+          validate(need(all(c(input$t_rel_v1, input$t_rel_v2) %in% names(df)),
+                        "Variables no validas."),
+                   need(is.numeric(df[[input$t_rel_v1]]) &&
+                          is.numeric(df[[input$t_rel_v2]]),
+                        "Ambas variables deben ser numericas."),
+                   need(!identical(input$t_rel_v1, input$t_rel_v2),
+                        "Seleccione dos variables distintas."))
+          r <- capturar(testwx(m1 = df[[input$t_rel_v1]],
+                               m2 = df[[input$t_rel_v2]], par = TRUE, grf = FALSE))
+          code <- paste0("library(BioEstatR)\n",
+                         "# Wilcoxon (muestras apareadas)\n",
+                         "testwx(m1 = datos$", input$t_rel_v1,
+                         ", m2 = datos$", input$t_rel_v2,
+                         ", par = TRUE, grf = FALSE)")
+        }
+      }
+
+      ultimo$t_out <- r$texto
+      output$t_out <- renderText(r$texto)
+      ultimo$t_code <- code
+      output$t_code <- renderText(code)
+      return()
+    }
 
     if (estudio) {
       validate(
@@ -1757,6 +1951,51 @@ server <- function(input, output, session) {
     output$t_code <- renderText(code)
   })
 
+  # ---- Grafico de comparacion de k grupos (ANOVA / Kruskal-Wallis) ----------
+  crear_grafico_k_grupos <- function(df, yvar, gvar) {
+    g <- droplevels(as.factor(df[[gvar]]))
+    ggplot2::ggplot(data.frame(y = df[[yvar]], g = g),
+                    ggplot2::aes(x = .data$g, y = .data$y, fill = .data$g)) +
+      ggplot2::geom_boxplot(alpha = 0.6) +
+      ggplot2::geom_jitter(width = 0.15, alpha = 0.5, color = "#003d7c") +
+      ggplot2::theme_classic() +
+      ggplot2::labs(title = "Comparacion de grupos", x = gvar, y = yvar) +
+      ggplot2::theme(legend.position = "none")
+  }
+
+  output$t_plot <- renderPlot({
+    req(input$t_tipo == "mas", input$t_mas_y, input$t_mas_g)
+    df <- datos()
+    validate(need(all(c(input$t_mas_y, input$t_mas_g) %in% names(df)),
+                  "Variables no validas."))
+    print(crear_grafico_k_grupos(df, input$t_mas_y, input$t_mas_g))
+  })
+
+  descargar_grafico_k_grupos <- function(file, formato) {
+    df <- shiny::isolate(datos())
+    g <- crear_grafico_k_grupos(df, input$t_mas_y, input$t_mas_g)
+    if (formato == "png") {
+      ggplot2::ggsave(file, plot = g, width = 9, height = 5.5, dpi = 110)
+    } else {
+      ggplot2::ggsave(file, plot = g, width = 9, height = 5.5, device = "pdf")
+    }
+    invisible(NULL)
+  }
+
+  output$t_dl_plot_png <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_k_grupos_", format(Sys.time(), "%Y%m%d_%H%M"), ".png")
+    },
+    content = function(file) descargar_grafico_k_grupos(file, "png")
+  )
+
+  output$t_dl_plot_pdf <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_k_grupos_", format(Sys.time(), "%Y%m%d_%H%M"), ".pdf")
+    },
+    content = function(file) descargar_grafico_k_grupos(file, "pdf")
+  )
+
   # ---- Proporcion -----------------------------------------------------------
   observeEvent(input$p_go, {
     validate(
@@ -1915,18 +2154,9 @@ server <- function(input, output, session) {
   })
 
   # ---- Grafico de regresion (dispersion + recta para rls; ROC para rlogits) ----
-  output$reg_plot <- renderPlot({
-    req(ultimo$reg_modelo, ultimo$reg_tipo_plot %in% c("rls", "rlogits"))
-    df <- datos()
-    yvar <- input$reg_y
-    xvar <- input$reg_x[1]
-    validate(
-      need(yvar %in% names(df) && xvar %in% names(df), "Variables no validas.")
-    )
-
-    if (identical(ultimo$reg_tipo_plot, "rlogits")) {
-      # --------------------------------- Curva ROC (regresion logistica) ----
-      modelo <- ultimo$reg_modelo
+  crear_grafico_regresion <- function(df, yvar, xvar, tipo, modelo) {
+    if (identical(tipo, "rlogits")) {
+      # Curva ROC (regresion logistica)
       prob <- predict(modelo, type = "response")
       y <- df[[yvar]]
       roc_obj <- pROC::roc(y, prob, quiet = TRUE)
@@ -1946,7 +2176,7 @@ server <- function(input, output, session) {
           labels = c("0.0", "0.25", "0.5", "0.75", "1.0")
         )
     } else {
-      # ------------------------------ rls: dispersion + recta de regresion ----
+      # rls: dispersion + recta de regresion
       ggplot2::ggplot(df,
                       ggplot2::aes(x = .data[[xvar]], y = .data[[yvar]])) +
         ggplot2::geom_point(color = "#003d7c", alpha = 0.7) +
@@ -1958,7 +2188,46 @@ server <- function(input, output, session) {
           x = xvar, y = yvar
         )
     }
+  }
+
+  output$reg_plot <- renderPlot({
+    req(ultimo$reg_modelo, ultimo$reg_tipo_plot %in% c("rls", "rlogits"))
+    df <- datos()
+    yvar <- input$reg_y
+    xvar <- input$reg_x[1]
+    validate(
+      need(yvar %in% names(df) && xvar %in% names(df), "Variables no validas.")
+    )
+    print(crear_grafico_regresion(df, yvar, xvar,
+                                  ultimo$reg_tipo_plot, ultimo$reg_modelo))
   })
+
+  # ---- Descarga de los graficos de regresion (PNG y PDF) --------------------
+  descargar_grafico_regresion <- function(file, formato) {
+    df <- shiny::isolate(datos())
+    g <- crear_grafico_regresion(df, input$reg_y, input$reg_x[1],
+                                 ultimo$reg_tipo_plot, ultimo$reg_modelo)
+    if (formato == "png") {
+      ggplot2::ggsave(file, plot = g, width = 9, height = 5.5, dpi = 110)
+    } else {
+      ggplot2::ggsave(file, plot = g, width = 9, height = 5.5, device = "pdf")
+    }
+    invisible(NULL)
+  }
+
+  output$reg_dl_plot_png <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_regresion_", format(Sys.time(), "%Y%m%d_%H%M"), ".png")
+    },
+    content = function(file) descargar_grafico_regresion(file, "png")
+  )
+
+  output$reg_dl_plot_pdf <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_regresion_", format(Sys.time(), "%Y%m%d_%H%M"), ".pdf")
+    },
+    content = function(file) descargar_grafico_regresion(file, "pdf")
+  )
 
   # ---- Tamano muestral ------------------------------------------------------
   observeEvent(input$n_go, {

@@ -86,3 +86,15 @@ test_that("descriptiva valida la entrada", {
   df <- data.frame(a = 1:5)
   expect_error(descriptiva(x = df, f = c("a", "b")))
 })
+
+test_that("descriptiva calcula la moda de una variable cuantitativa", {
+  x <- c(2, 3, 3, 5, 5, 5, 7, 7)
+  r <- descriptiva(x = x, eco = FALSE)$cuantitativas[[1]]
+  expect_equal(r$moda, 5)
+  expect_equal(r$moda_frec, 3)
+  expect_false(r$multimodal)
+
+  y <- c(1, 1, 2, 2, 3, 3, 4, 5)
+  r2 <- descriptiva(x = y, eco = FALSE)$cuantitativas[[1]]
+  expect_true(r2$multimodal)
+})

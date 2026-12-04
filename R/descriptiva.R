@@ -153,6 +153,12 @@ descriptiva <- function(x = NULL, f = NULL, decs = 3, ic = FALSE, conf = 0.95,
       ric <- q3 - q1
       cv <- if (m != 0) s / abs(m) else NA_real_
 
+      # moda: valor (o valores) mas frecuente de la muestra
+      tab_moda <- table(xv)
+      frec_moda <- max(tab_moda)
+      moda <- as.numeric(names(tab_moda)[which.max(tab_moda)])
+      n_modas <- sum(tab_moda == frec_moda)
+
       n_out <- sum(xv < q1 - 1.5 * ric | xv > q3 + 1.5 * ric)
 
       res_v <- list(
@@ -162,6 +168,9 @@ descriptiva <- function(x = NULL, f = NULL, decs = 3, ic = FALSE, conf = 0.95,
         dt = s,
         error_tipico = s / sqrt(n),
         mediana = as.numeric(cu[3]),
+        moda = moda,
+        moda_frec = as.integer(frec_moda),
+        multimodal = n_modas > 1,
         min = as.numeric(cu[1]),
         max = as.numeric(cu[5]),
         q1 = q1,
@@ -266,6 +275,10 @@ descriptiva <- function(x = NULL, f = NULL, decs = 3, ic = FALSE, conf = 0.95,
       }
       cat("  mediana = ", roundf(r$mediana, decs), "   Q1 = ", roundf(r$q1, decs),
         "   Q3 = ", roundf(r$q3, decs), "\n",
+        sep = ""
+      )
+      cat("  moda = ", roundf(r$moda, decs), " (frecuencia = ", r$moda_frec, ")",
+        if (isTRUE(r$multimodal)) " [multimodal]" else "", "\n",
         sep = ""
       )
       cat("  min = ", roundf(r$min, decs), "   max = ", roundf(r$max, decs),
