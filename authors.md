@@ -4,7 +4,7 @@
 
 - **Pedro Femia Marzo**. Author, maintainer.
 
-- **Miguel Angel Luque Fernandez**. Author.
+- **Miguel Angel Luque Fernandez**. Author, maintainer.
 
 ## Citation
 

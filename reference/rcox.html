@@ -61,6 +61,7 @@
 <span>  <span class="va">f</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  pred <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  plot <span class="op">=</span> <span class="st">"adjusted"</span>,</span>
 <span>  grf <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  alfa <span class="op">=</span> <span class="fl">0.05</span>,</span>
 <span>  conf <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">alfa</span>,</span>
@@ -87,9 +88,16 @@ de supervivencia ajustadas por el modelo (opcional). Si es NULL se
 representa la supervivencia basal.</p></dd>
 
 
+<dt id="arg-plot">plot<a class="anchor" aria-label="anchor" href="#arg-plot"></a></dt>
+<dd><p>cadena: tipo de grafico de supervivencia. <code>"overall"</code> para la
+supervivencia global (Kaplan-Meier, sin ajustar), <code>"adjusted"</code> para la
+supervivencia ajustada por el modelo de Cox, o <code>"both"</code> para ambas.
+Por defecto = "adjusted".</p></dd>
+
+
 <dt id="arg-grf">grf<a class="anchor" aria-label="anchor" href="#arg-grf"></a></dt>
 <dd><p>valor logico: si grf=TRUE se incluye el grafico de la funcion de
-supervivencia (basal o ajustada a los valores de pred). Por defecto = TRUE.</p></dd>
+supervivencia. Por defecto = TRUE.</p></dd>
 
 
 <dt id="arg-alfa">alfa<a class="anchor" aria-label="anchor" href="#arg-alfa"></a></dt>
@@ -166,42 +174,12 @@ the Cox Model. Springer.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   GLOBAL        1.202  2  = 0.548</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Curvas de supervivencia ajustadas para dos perfiles de paciente</span></span></span>
+<span class="r-in"><span><span class="co"># Curvas de supervivencia global y ajustada para dos perfiles de paciente</span></span></span>
 <span class="r-in"><span><span class="va">perfiles</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>edad <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">25</span>, <span class="fl">50</span><span class="op">)</span>, imc <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">22</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
 <span class="r-in"><span><span class="fu">rcox</span><span class="op">(</span><span class="fu">survival</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">tiempo_osteo</span>, <span class="va">evento_osteo</span><span class="op">)</span> <span class="op">~</span> <span class="va">edad</span> <span class="op">+</span> <span class="va">imc</span>, data <span class="op">=</span> <span class="va">osteo</span>,</span></span>
-<span class="r-in"><span>     pred <span class="op">=</span> <span class="va">perfiles</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Regresión de riesgos proporcionales de Cox </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ----------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Información muestral --- </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   N total:  94 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Eventos:  24 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Censurados:  70 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Modelo: survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Coeficientes del modelo (razón de riesgos (HR))</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Termino Coeficiente    HR HR_inf HR_sup Error_Std      z      sig</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     edad       0.039 1.039  0.993  1.088     0.023  1.664  = 0.096</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      imc      -0.215 0.807  0.692  0.941     0.078 -2.743  = 0.006</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Contrastes globales del modelo --- </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                 Contraste Chi_cuadrado gl        p</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Razón de verosimilitudes        9.531  2  = 0.009</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                      Wald        8.410  2  = 0.015</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          Score (log-rank)        8.169  2  = 0.017</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Capacidad predictiva --- </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   C-index = 0.656 (se = 0.053)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   AIC = 205.027</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # Contraste de riesgos proporcionales (Schoenfeld) --- </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Termino Chi_cuadrado gl        p</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     edad        0.153  1  = 0.696</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      imc        1.186  1  = 0.276</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   GLOBAL        1.202  2  = 0.548</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-plt img"><img src="rcox-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span>     pred <span class="op">=</span> <span class="va">perfiles</span>, plot <span class="op">=</span> <span class="st">"both"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

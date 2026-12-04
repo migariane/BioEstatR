@@ -14,6 +14,7 @@ rcox(
   f,
   data = NULL,
   pred = NULL,
+  plot = "adjusted",
   grf = TRUE,
   alfa = 0.05,
   conf = 1 - alfa,
@@ -38,11 +39,17 @@ rcox(
   supervivencia ajustadas por el modelo (opcional). Si es NULL se
   representa la supervivencia basal.
 
+- plot:
+
+  cadena: tipo de grafico de supervivencia. `"overall"` para la
+  supervivencia global (Kaplan-Meier, sin ajustar), `"adjusted"` para la
+  supervivencia ajustada por el modelo de Cox, o `"both"` para ambas.
+  Por defecto = "adjusted".
+
 - grf:
 
   valor logico: si grf=TRUE se incluye el grafico de la funcion de
-  supervivencia (basal o ajustada a los valores de pred). Por defecto =
-  TRUE.
+  supervivencia. Por defecto = TRUE.
 
 - alfa:
 
@@ -122,39 +129,10 @@ rcox(survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc, data = osteo,
 #>   GLOBAL        1.202  2  = 0.548
 #> 
 
-# Curvas de supervivencia ajustadas para dos perfiles de paciente
+# Curvas de supervivencia global y ajustada para dos perfiles de paciente
 perfiles <- data.frame(edad = c(25, 50), imc = c(22, 30))
+if (FALSE) { # \dontrun{
 rcox(survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc, data = osteo,
-     pred = perfiles)
-#> 
-#> Regresión de riesgos proporcionales de Cox 
-#> ----------------------------------------------------------------
-#> # Información muestral --- 
-#> 
-#>   N total:  94 
-#>   Eventos:  24 
-#>   Censurados:  70 
-#>   Modelo: survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc
-#> 
-#> Coeficientes del modelo (razón de riesgos (HR))
-#>  Termino Coeficiente    HR HR_inf HR_sup Error_Std      z      sig
-#>     edad       0.039 1.039  0.993  1.088     0.023  1.664  = 0.096
-#>      imc      -0.215 0.807  0.692  0.941     0.078 -2.743  = 0.006
-#> 
-#> # Contrastes globales del modelo --- 
-#>                 Contraste Chi_cuadrado gl        p
-#>  Razón de verosimilitudes        9.531  2  = 0.009
-#>                      Wald        8.410  2  = 0.015
-#>          Score (log-rank)        8.169  2  = 0.017
-#> 
-#> # Capacidad predictiva --- 
-#>   C-index = 0.656 (se = 0.053)
-#>   AIC = 205.027
-#> 
-#> # Contraste de riesgos proporcionales (Schoenfeld) --- 
-#>  Termino Chi_cuadrado gl        p
-#>     edad        0.153  1  = 0.696
-#>      imc        1.186  1  = 0.276
-#>   GLOBAL        1.202  2  = 0.548
-#> 
+     pred = perfiles, plot = "both")
+} # }
 ```
