@@ -61,11 +61,10 @@ shiny::runApp("Scripts/BioEstatR/shiny")
 | Descriptiva | `descriptiva`, `freq` | Resumen de variables y tabla de frecuencias |
 | Normalidad | `testnormal` | Shapiro-Wilk + histograma y QQ-plot |
 | Medias | `testt`, `testwx`, ANOVA, Kruskal-Wallis | t de Student (una, dos y relacionadas), no parametricos (Wilcoxon/Mann-Whitney) y comparacion de mas de dos muestras (ANOVA / Kruskal-Wallis) |
-| Proporciones | `testp` | Contraste de una proporcion |
 | Intervalos | `icm`, `icp` | IC para media y proporcion |
 | Tablas 2x2 | `tabla2x2` | Chi-cuadrado, OR, RR (transversal o casos-controles) |
+| Tablas RxC | `tablarxc`, `fisher.test` | Tablas de contingencia RxC desde datos agrupados (rejilla editable de frecuencias) o desde dos variables del dataset. Si el chi-cuadrado no es valido, se anade el test exacto de Fisher |
 | McNemar | `testmcnemar` | Datos apareados |
-| Regresion | `rls`, `rlm`, `rlogits` | Lineal simple, multiple y logistica. `rls` y `rlogits` incluyen grafico (dispersion + recta, y curva ROC con AUC) |
 | Regresion | `rls`, `rlm`, `rlogits` | Lineal simple, multiple y logistica. `rls` y `rlogits` incluyen grafico (dispersion + recta, y curva ROC con AUC) |
 | Supervivencia | `kaplan_meier`, `tabla_vida`, `rcox` | Kaplan-Meier (con Nelson-Aalen y log-rank), tabla de vida actuarial y regresion de Cox multivariable |
 | Tamano muestral | `nm`, `np` | n necesario para media o proporcion (desde muestra piloto o desde el dataset) |

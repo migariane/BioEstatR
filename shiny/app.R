@@ -138,6 +138,20 @@ escribir_docx <- function(texto, codigo = NULL, titulo = "BioEstatR",
   invisible(fichero)
 }
 
+# Valor por defecto cuando la entrada aun no existe o es NULL.
+`%||%` <- function(x, y) if (is.null(x)) y else x
+
+# Dimension valida para la rejilla RxC (entre 2 y 12).
+rxc_dim <- function(x, defecto = 2) {
+  if (is.null(x) || !is.finite(x)) return(defecto)
+  max(2, min(12, as.integer(x)))
+}
+
+# Etiqueta de fila/columna: usa el texto introducido o el valor por defecto.
+etiqueta <- function(x, defecto) {
+  if (is.null(x) || !nzchar(trimws(x))) defecto else trimws(x)
+}
+
 # Variables numericas y factores del data.frame activo.
 vars_num <- function(df) names(df)[vapply(df, is.numeric, logical(1))]
 vars_cat <- function(df) names(df)[vapply(df, function(v) is.factor(v) || is.character(v), logical(1))]
@@ -427,6 +441,23 @@ estilos_ugr <- tags$style(HTML("
   }
   .footer-ugr a { color: var(--ugr-blue2); font-weight: 600; }
 
+  /* --- Rejilla de frecuencias (tablas RxC) --- */
+  .rxc-grid { margin-top: var(--s2); }
+  .rxc-grid th, .rxc-grid td { padding: 2px; vertical-align: middle; }
+  .rxc-grid thead th {
+    background: #eef2f7;
+    font-size: .74rem;
+    text-align: center;
+  }
+  .rxc-grid .shiny-input-container { margin-bottom: 0; width: 100% !important; }
+  .rxc-grid input {
+    font-size: .8rem;
+    padding: .2rem .35rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .rxc-grid tbody td:first-child input { font-weight: 600; text-align: left; }
+
   /* --- Varios --- */
   .badge-ugr {
     display: inline-block;
@@ -610,9 +641,9 @@ ui <- navbarPage(
               tags$tr(tags$td("Descriptiva"),     tags$td(code("descriptiva, freq"))),
               tags$tr(tags$td("Normalidad"),      tags$td(code("testnormal"))),
               tags$tr(tags$td("Medias"),          tags$td(code("testt"))),
-              tags$tr(tags$td("Proporciones"),    tags$td(code("testp"))),
               tags$tr(tags$td("Intervalos"),      tags$td(code("icm, icp"))),
               tags$tr(tags$td("Tablas 2\u00d72"),      tags$td(code("tabla2x2"))),
+              tags$tr(tags$td("Tablas RxC"),      tags$td(code("tablarxc + fisher.test"))),
               tags$tr(tags$td("McNemar"),         tags$td(code("testmcnemar"))),
               tags$tr(tags$td("Regresi\u00f3n"),       tags$td(code("rls, rlm, rlogits"))),
               tags$tr(tags$td("Supervivencia"),    tags$td(code("kaplan_meier, tabla_vida, rcox"))),
@@ -883,27 +914,6 @@ ui <- navbarPage(
     )
   ),
 
-  # ---------------------------------------------------------- Proporciones ----
-  tabPanel(
-    "Proporciones",
-    sidebarLayout(
-      sidebarPanel(
-        width = 3,
-        class = "sidebar-panel-scroll",
-        numericInput("p_x", "N\u00famero de \u00e9xitos", 40, min = 0, step = 1),
-        numericInput("p_n", "Tama\u00f1o muestral", 100, min = 1, step = 1),
-        numericInput("p_p0", "Proporcion hipotetica (H0)", 0.5, 0.001, 0.999, 0.001),
-        numericInput("p_alfa", "Nivel de significacion (alfa)", 0.05, 0.001, 0.2, 0.001),
-        actionButton("p_go", "Calcular", class = "btn-primary w-100")
-      ),
-      mainPanel(
-        width = 9,
-        div(class = "card-ugr", h4("Contraste de una proporci\u00f3n"),
-            caja_resultado("p_out", "p_code", "p_dl"))
-      )
-    )
-  ),
-
   # ----------------------------------------------------------- Intervalos ----
   tabPanel(
     "Intervalos",
@@ -964,6 +974,65 @@ ui <- navbarPage(
         width = 9,
         div(class = "card-ugr", h4("An\u00e1lisis de tabla 2\u00d72"),
             caja_resultado("x2_out", "x2_code", "x2_dl"))
+      )
+    )
+  ),
+
+  # ----------------------------------------------------------- Tablas RxC ----
+  tabPanel(
+    "Tablas RxC",
+    sidebarLayout(
+      sidebarPanel(
+        width = 3,
+        class = "sidebar-panel-scroll",
+        p(class = "ayuda",
+          "Analisis de tablas de contingencia RxC (R y/o C mayores a 2). ",
+          "Si el test chi-cuadrado no es valido (frecuencias esperadas demasiado pequenas), ",
+          "se a\u00f1ade el test exacto de Fisher."),
+        radioButtons("rxc_fuente", "Origen de los datos",
+          choices = c(
+            "Datos agrupados (tabla de frecuencias)" = "manual",
+            "Variables de los datos cargados" = "datos"
+          ),
+          selected = "manual"),
+
+        # ---- Datos agrupados: rejilla editable
+        conditionalPanel(
+          "input.rxc_fuente == 'manual'",
+          p(class = "ayuda",
+            "Indique las dimensiones y rellene la rejilla con las frecuencias ",
+            "observadas. Puede editar los nombres de filas y columnas."),
+          fluidRow(
+            column(6, numericInput("rxc_nr", "Filas (R)", 2, min = 2, max = 12, step = 1)),
+            column(6, numericInput("rxc_nc", "Columnas (C)", 3, min = 2, max = 12, step = 1))
+          ),
+          uiOutput("ui_rxc_grid")
+        ),
+
+        # ---- Variables del dataset
+        conditionalPanel(
+          "input.rxc_fuente == 'datos'",
+          p(class = "ayuda",
+            "Cada fila del fichero es un individuo; la tabla se construye ",
+            "cruzando las dos variables seleccionadas."),
+          uiOutput("ui_rxc_fvar"),
+          uiOutput("ui_rxc_cvar")
+        ),
+
+        hr(),
+        checkboxInput("rxc_tablas",
+                      "Mostrar tablas complementarias (esperadas, porcentajes, residuos)",
+                      FALSE),
+        actionButton("rxc_go", "Calcular tabla RxC", class = "btn-primary w-100")
+      ),
+      mainPanel(
+        width = 9,
+        div(class = "card-ugr",
+            h4("Tabla de frecuencias observadas"),
+            p(class = "ayuda", "Vista previa de los datos que se van a analizar."),
+            tableOutput("rxc_preview")),
+        div(class = "card-ugr", h4("Analisis de tabla RxC"),
+            caja_resultado("rxc_out", "rxc_code", "rxc_dl"))
       )
     )
   ),
@@ -1348,6 +1417,21 @@ server <- function(input, output, session) {
     if (!length(cats)) cats <- names(df)
     selectInput("x2_cvar", "Variable columna",
       choices = cats,
+      selected = if (length(cats) > 1) cats[2] else cats[1])
+  })
+
+  output$ui_rxc_fvar <- renderUI({
+    df <- datos()
+    cats <- c(vars_cat(df), vars_num_con_cat(df))
+    if (!length(cats)) cats <- names(df)
+    selectInput("rxc_fvar", "Variable filas (R)", choices = cats, selected = cats[1])
+  })
+
+  output$ui_rxc_cvar <- renderUI({
+    df <- datos()
+    cats <- c(vars_cat(df), vars_num_con_cat(df))
+    if (!length(cats)) cats <- names(df)
+    selectInput("rxc_cvar", "Variable columnas (C)", choices = cats,
       selected = if (length(cats) > 1) cats[2] else cats[1])
   })
 
@@ -1996,28 +2080,6 @@ server <- function(input, output, session) {
     content = function(file) descargar_grafico_k_grupos(file, "pdf")
   )
 
-  # ---- Proporcion -----------------------------------------------------------
-  observeEvent(input$p_go, {
-    validate(
-      need(input$p_n >= 1, "El tamano muestral debe ser >= 1."),
-      need(input$p_x >= 0 && input$p_x <= input$p_n,
-           "Los exitos deben estar entre 0 y n."),
-      need(input$p_p0 > 0 && input$p_p0 < 1, "La proporcion H0 debe estar entre 0 y 1.")
-    )
-    r <- capturar(testp(x = input$p_x, n = input$p_n, p0 = input$p_p0,
-                        alfa = input$p_alfa))
-    ultimo$p_out <- r$texto
-    output$p_out <- renderText(r$texto)
-    output$p_code <- renderText({
-      ultimo$p_code <- (function() {
-      paste0("library(BioEstatR)\n",
-             "testp(x = ", input$p_x, ", n = ", input$p_n, ",\n",
-             "      p0 = ", input$p_p0, ", alfa = ", input$p_alfa, ")")
-      })()
-      ultimo$p_code
-    })
-  })
-
   # ---- Intervalos -----------------------------------------------------------
   observeEvent(input$ic_go, {
     if (identical(input$ic_tipo, "media")) {
@@ -2104,6 +2166,152 @@ server <- function(input, output, session) {
       })()
       ultimo$mc_code
     })
+  })
+
+  # ---- Tablas RxC -----------------------------------------------------------
+
+  # Rejilla editable de frecuencias (datos agrupados): etiquetas de columna en
+  # la cabecera, etiqueta de fila + celdas numericas en cada fila.
+  output$ui_rxc_grid <- renderUI({
+    nr <- rxc_dim(input$rxc_nr)
+    nc <- rxc_dim(input$rxc_nc)
+
+    cabecera <- tags$tr(
+      tags$th(style = "width:6.5rem;", "Fila \\ Col."),
+      lapply(seq_len(nc), function(j) {
+        tags$th(textInput(paste0("rxc_cname_", j), NULL,
+                          value = isolate(input[[paste0("rxc_cname_", j)]]) %||%
+                            paste0("C", j),
+                          width = "100%"))
+      })
+    )
+
+    filas <- lapply(seq_len(nr), function(i) {
+      tags$tr(
+        tags$td(textInput(paste0("rxc_fname_", i), NULL,
+                          value = isolate(input[[paste0("rxc_fname_", i)]]) %||%
+                            paste0("F", i),
+                          width = "100%")),
+        lapply(seq_len(nc), function(j) {
+          tags$td(numericInput(paste0("rxc_cell_", i, "_", j), NULL,
+                               value = isolate(input[[paste0("rxc_cell_", i, "_", j)]]) %||% 0,
+                               min = 0, step = 1, width = "100%"))
+        })
+      )
+    })
+
+    tags$table(class = "table table-sm rxc-grid",
+               tags$thead(cabecera), tags$tbody(filas))
+  })
+
+  # Matriz de frecuencias construida desde la rejilla.
+  rxc_matriz_manual <- reactive({
+    nr <- rxc_dim(input$rxc_nr)
+    nc <- rxc_dim(input$rxc_nc)
+    m <- matrix(0, nrow = nr, ncol = nc)
+    for (i in seq_len(nr)) {
+      for (j in seq_len(nc)) {
+        v <- input[[paste0("rxc_cell_", i, "_", j)]]
+        m[i, j] <- if (is.null(v) || !is.finite(v)) 0 else as.numeric(v)
+      }
+    }
+    rownames(m) <- vapply(seq_len(nr), function(i) {
+      etiqueta(input[[paste0("rxc_fname_", i)]], paste0("F", i))
+    }, character(1))
+    colnames(m) <- vapply(seq_len(nc), function(j) {
+      etiqueta(input[[paste0("rxc_cname_", j)]], paste0("C", j))
+    }, character(1))
+    m
+  })
+
+  # Matriz activa segun el origen elegido (rejilla o variables del dataset).
+  rxc_matriz <- reactive({
+    if (identical(input$rxc_fuente, "datos")) {
+      req(input$rxc_fvar, input$rxc_cvar)
+      df <- datos()
+      validate(need(all(c(input$rxc_fvar, input$rxc_cvar) %in% names(df)),
+                    "Variables no validas."))
+      f <- droplevels(as.factor(df[[input$rxc_fvar]]))
+      cc <- droplevels(as.factor(df[[input$rxc_cvar]]))
+      as.matrix(table(f, cc))
+    } else {
+      rxc_matriz_manual()
+    }
+  })
+
+  # Vista previa con totales marginales.
+  output$rxc_preview <- renderTable({
+    m <- rxc_matriz()
+    con_totales <- cbind(m, Total = rowSums(m))
+    con_totales <- rbind(con_totales, Total = colSums(con_totales))
+    con_totales
+  }, rownames = TRUE, digits = 0)
+
+  observeEvent(input$rxc_go, {
+    m <- rxc_matriz()
+    nr <- nrow(m); nc <- ncol(m)
+
+    validate(
+      need(nr >= 2 && nc >= 2, "La tabla debe tener al menos 2 filas y 2 columnas."),
+      need(!(nr == 2 && nc == 2),
+           "Para una tabla 2x2 use la pesta\u00f1a 'Tablas 2x2', que ofrece ademas las medidas de asociacion (OR, RR)."),
+      need(all(m >= 0), "Las frecuencias no pueden ser negativas."),
+      need(sum(m) > 0, "Introduzca al menos una frecuencia mayor que cero."),
+      need(all(rowSums(m) > 0), "Hay filas con todos los valores a cero; elimine esas filas."),
+      need(all(colSums(m) > 0), "Hay columnas con todos los valores a cero; elimine esas columnas.")
+    )
+
+    tablas <- if (isTRUE(input$rxc_tablas)) c("E", "F", "S") else ""
+
+    if (identical(input$rxc_fuente, "datos")) {
+      df <- datos()
+      f <- droplevels(as.factor(df[[input$rxc_fvar]]))
+      cc <- droplevels(as.factor(df[[input$rxc_cvar]]))
+      r <- capturar(tablarxc(fvar = f, cvar = cc, tablas = tablas))
+      codigo <- paste0(
+        "library(BioEstatR)\n",
+        "tablarxc(fvar = ", code_var(df, input$rxc_fvar), ",\n",
+        "         cvar = ", code_var(df, input$rxc_cvar), ",\n",
+        "         tablas = ", deparse(tablas), ")")
+    } else {
+      r <- capturar(tablarxc(o = as.vector(t(m)), fnum = nr,
+                             fcat = rownames(m), ccat = colnames(m),
+                             tablas = tablas))
+      codigo <- paste0(
+        "library(BioEstatR)\n",
+        "# Frecuencias observadas, leidas por filas\n",
+        "tablarxc(o = c(", paste(as.vector(t(m)), collapse = ", "), "),\n",
+        "         fnum = ", nr, ",\n",
+        "         fcat = ", deparse(rownames(m)), ",\n",
+        "         ccat = ", deparse(colnames(m)), ",\n",
+        "         tablas = ", deparse(tablas), ")")
+    }
+
+    # Si el chi-cuadrado no es valido (frecuencias esperadas pequenas), se
+    # complementa con el test exacto de Fisher, valido tambien en tablas RxC.
+    texto <- r$texto
+    if (grepl("NO es v\u00e1lido|NO es valido", texto)) {
+      fr <- capturar(stats::fisher.test(m, simulate.p.value = (nr * nc > 25)))
+      if (fr$ok) {
+        texto <- paste0(
+          texto,
+          "\n------------------------------------------------------------\n",
+          "[!] El test chi-cuadrado NO es valido con estos datos.\n",
+          "    Se a\u00f1ade el test exacto de Fisher (bilateral):\n",
+          fr$texto,
+          "------------------------------------------------------------\n")
+        codigo <- paste0(
+          codigo,
+          "\n\n# El chi-cuadrado no es valido: test exacto de Fisher\n",
+          "fisher.test(matrix(c(", paste(as.vector(t(m)), collapse = ", "), "),\n",
+          "                   nrow = ", nr, ", byrow = TRUE))")
+      }
+    }
+
+    ultimo$rxc_out <- texto
+    output$rxc_out <- renderText(texto)
+    ultimo$rxc_code <- codigo
+    output$rxc_code <- renderText(codigo)
   })
 
   # ---- Regresion ------------------------------------------------------------
@@ -2307,11 +2515,30 @@ server <- function(input, output, session) {
     req(input$surv_time, input$surv_event)
     df <- datos()
     validate(
-      need(input$surv_time %in% names(df), "Variable de tiempo no valida."),
-      need(input$surv_event %in% names(df), "Variable de evento no valida.")
+      need(input$surv_time %in% names(df),
+           paste0("La variable de tiempo '", input$surv_time,
+                  "' no existe en los datos cargados. ",
+                  "Si usa el dataset 'osteo', necesita BioEstatR >= 1.1.0 ",
+                  "(incluye 'tiempo_osteo' y 'evento_osteo').")),
+      need(input$surv_event %in% names(df),
+           paste0("La variable de evento '", input$surv_event,
+                  "' no existe en los datos cargados."))
     )
+    validate(need(is.numeric(df[[input$surv_time]]),
+                  "La variable de tiempo debe ser numerica."))
+
     tiempo <- df[[input$surv_time]]
-    evento <- como_binario(df[[input$surv_event]])
+    evento <- tryCatch(como_binario(df[[input$surv_event]]),
+                       error = function(e) e)
+    validate(need(!inherits(evento, "error"),
+                  paste0("Variable de evento no valida: ",
+                         if (inherits(evento, "error")) conditionMessage(evento) else "")))
+    validate(
+      need(length(tiempo) == length(evento),
+           "El tiempo y el evento no tienen la misma longitud."),
+      need(sum(stats::complete.cases(cbind(tiempo, evento))) >= 2,
+           "Se necesitan al menos 2 observaciones completas (tiempo y evento sin valores faltantes).")
+    )
 
     tipo <- input$surv_tipo
     ev_code <- event_code(df, input$surv_event)
@@ -2487,9 +2714,9 @@ server <- function(input, output, session) {
     c("freq_dl", "Tabla de frecuencias"),
     c("norm_dl", "Test de normalidad"),
     c("t_dl", "Comparacion de medias"),
-    c("p_dl", "Contraste de una proporcion"),
     c("ic_dl", "Estimacion por intervalo"),
     c("x2_dl", "Tabla 2x2"),
+    c("rxc_dl", "Tabla RxC"),
     c("mc_dl", "Test de McNemar"),
     c("reg_dl", "Modelo de regresion"),
     c("surv_dl", "Analisis de supervivencia"),
@@ -2535,12 +2762,13 @@ graf_normal <- function(x, nombre) {
 
 # Convierte una variable binaria (numerica 0/1 o factor de 2 niveles) a 0/1.
 # El segundo nivel del factor se considera el evento (1).
+# IMPORTANTE: se conserva la longitud original (los NA se propagan como NA) para
+# que el vector de evento siga emparejado fila a fila con el de tiempo.
 como_binario <- function(v) {
-  v <- stats::na.omit(v)
   if (is.numeric(v)) return(as.numeric(v))
   v <- as.factor(v)
-  if (nlevels(v) != 2) stop("La variable de evento debe ser binaria.")
-  as.integer(v == levels(v)[2])
+  if (nlevels(droplevels(v)) != 2) stop("La variable de evento debe ser binaria.")
+  as.integer(v == levels(droplevels(v))[2])
 }
 
 # Expresion de codigo R para referenciar la variable de evento.
