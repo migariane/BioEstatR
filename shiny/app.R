@@ -788,9 +788,10 @@ ui <- navbarPage(
         conditionalPanel(
           "input.t_tipo == 'mas_rel'",
           p(class = "ayuda",
-            "Tres o mas medidas numericas sobre los mismos sujetos ",
+            "Dos o mas medidas numericas sobre los mismos sujetos ",
             "(cada fila es un sujeto; cada variable, una ocasion de medida). ",
-            "Prueba de Friedman (no parametrica)."),
+            "Con 2 variables: Wilcoxon apareado (no parametrico). ",
+            "Con 3 o mas: prueba de Friedman (no parametrica)."),
           uiOutput("ui_t_relmas_vars")
         ),
         conditionalPanel(
@@ -1610,13 +1611,13 @@ server <- function(input, output, session) {
       selected = if ("grupo_edad" %in% cats) "grupo_edad" else cats[1])
   })
 
-  # ---- Selector para mas de dos muestras relacionadas (Friedman) ------------
+  # ---- Selector para muestras relacionadas no parametricas (2) / Friedman (3+) --
   output$ui_t_relmas_vars <- renderUI({
     df <- datos()
     num <- vars_num(df)
-    selectizeInput("t_relmas_vars", "Variables repetidas (3 o mas)",
+    selectizeInput("t_relmas_vars", "Variables repetidas (2 o mas)",
       choices = num, multiple = TRUE,
-      selected = if (length(num) >= 3) num[1:3] else num)
+      selected = if (length(num) >= 2) num[1:2] else num)
   })
 
   # ---- Descriptiva ----------------------------------------------------------
@@ -1736,24 +1737,38 @@ server <- function(input, output, session) {
         req(input$t_relmas_vars)
         vars <- input$t_relmas_vars
         validate(
-          need(length(vars) >= 3, "Seleccione al menos 3 variables (medidas repetidas)."),
+          need(length(vars) >= 2, "Seleccione al menos 2 variables (medidas repetidas)."),
           need(all(vars %in% names(df)), "Variables no validas."),
           need(all(sapply(df[vars], is.numeric)), "Todas las variables deben ser numericas.")
         )
         mat <- as.matrix(df[vars])
         completos <- stats::complete.cases(mat)
         validate(need(sum(completos) >= 3, "Se necesitan al menos 3 sujetos completos."))
-        ft <- stats::friedman.test(mat[completos, , drop = FALSE])
-        ft$data.name <- paste(vars, collapse = ", ")
-        r <- capturar(print(ft))
-        r$texto <- paste0(
-          "# Friedman (medidas repetidas, k >= 3 condiciones)\n",
-          "Sujetos completos: ", sum(completos), "\n\n", r$texto)
-        code <- paste0("library(BioEstatR)\n",
-                       "# Friedman (medidas repetidas)\n",
-                       "mat <- as.matrix(datos[, c(",
-                       paste0("\"", vars, "\"", collapse = ", "), ")])\n",
-                       "friedman.test(mat)")
+
+        if (length(vars) == 2) {
+          r <- capturar(testwx(m1 = df[[vars[1]]], m2 = df[[vars[2]]],
+                               par = TRUE, grf = FALSE))
+          r$texto <- gsub("df[[vars[1]]]", vars[1], r$texto, fixed = TRUE)
+          r$texto <- gsub("df[[vars[2]]]", vars[2], r$texto, fixed = TRUE)
+          r$texto <- paste0("# Dos muestras relacionadas no parametrico\n",
+                            r$texto)
+          code <- paste0("library(BioEstatR)\n",
+                         "# Dos muestras relacionadas no parametrico\n",
+                         "testwx(m1 = datos$", vars[1], ", m2 = datos$", vars[2],
+                         ", par = TRUE, grf = FALSE)")
+        } else {
+          ft <- stats::friedman.test(mat[completos, , drop = FALSE])
+          ft$data.name <- paste(vars, collapse = ", ")
+          r <- capturar(print(ft))
+          r$texto <- paste0(
+            "# Friedman (medidas repetidas, k >= 3 condiciones)\n",
+            "Sujetos completos: ", sum(completos), "\n\n", r$texto)
+          code <- paste0("library(BioEstatR)\n",
+                         "# Friedman (medidas repetidas)\n",
+                         "mat <- as.matrix(datos[, c(",
+                         paste0("\"", vars, "\"", collapse = ", "), ")])\n",
+                         "friedman.test(mat)")
+        }
 
       } else if (identical(input$t_tipo, "mas")) {
         req(input$t_mas_y, input$t_mas_g)
