@@ -10,7 +10,7 @@
 #
 # Autor de la aplicacion:
 #   Miguel \u00c1ngel Luque-Fern\u00e1ndez, MA - MSc - MPH
-#   Dpto. de Estad\u00edstica e Investigaci\u00f3n Operativa
+#   Dpto. de Estad\u00edstica, Investigaci\u00f3n Operativa y Ciencia de Datos
 #   Universidad de Granada (UGR)
 # Coautores del paquete BioEstatR:
 #   Pedro Jes\u00fas Femia Marzo, Miguel \u00c1ngel Montero Alonso y
@@ -507,7 +507,7 @@ cabecera_ugr <- div(
           strong("Miguel \u00c1ngel Luque-Fern\u00e1ndez, BSc \u00b7 MA \u00b7 MSc \u00b7 MPH \u00b7 PhD",
                  style = "color: #fff;")),
         br(),
-        "Dpto. de Estad\u00edstica e Investigaci\u00f3n Operativa, Universidad de Granada",
+        "Dpto. de Estad\u00edstica, Investigaci\u00f3n Operativa y Ciencia de Datos, Universidad de Granada",
         br(),
         tags$a(href = "https://migariane.github.io/MatematicaEstadisticaMedicinaR/", target = "_blank",
           tags$span(style = "color: var(--ugr-gold); font-weight: 600;",
@@ -551,7 +551,7 @@ pie_ugr <- tags$footer(
   tags$br(),
   tags$a(href = "https://maluque.netlify.app", target = "_blank",
          "Miguel \u00c1ngel Luque-Fern\u00e1ndez, BSc \u00b7 MA \u00b7 MSc \u00b7 MPH \u00b7 PhD"),
-  " \u2013 Dpto. de Estad\u00edstica e Investigaci\u00f3n Operativa, UGR",
+  " \u2013 Dpto. de Estad\u00edstica, Investigaci\u00f3n Operativa y Ciencia de Datos, UGR",
   tags$br(),
   tags$a(href = "https://migariane.github.io/MatematicaEstadisticaMedicinaR/", target = "_blank",
          "Matem\u00e1tica, Estad\u00edstica y Medicina con R"),
