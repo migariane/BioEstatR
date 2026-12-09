@@ -533,7 +533,7 @@ cabecera_ugr <- div(
 barra_autor <- div(
   class = "ugr-subbar",
   tags$span(strong("Universidad de Granada"),
-            " \u2013 Dpto. de Estad\u00edstica e Investigaci\u00f3n Operativa"),
+            " \u2013 Dpto. de Estad\u00edstica e Investigaci\u00f3n Operativa. Unidad Docente de Bioestad\u00edstica, Facultad de Medicina."),
   tags$span(class = "dot", " \u00b7 "),
   tags$span(strong("Miguel \u00c1ngel Luque-Fern\u00e1ndez"), " BSc \u00b7 MA \u00b7 MSc \u00b7 MPH \u00b7 PhD \u2013 Dpto. de Estad\u00edstica e I.O."),
   tags$span(class = "dot", " \u00b7 "),
