@@ -36,6 +36,7 @@ reference:
   - testp
   - testwx
   - testmcnemar
+  - testfriedman
 
 - title: Modelos de regresion
   contents:

@@ -1762,17 +1762,14 @@ server <- function(input, output, session) {
                          "testwx(m1 = datos$", vars[1], ", m2 = datos$", vars[2],
                          ", par = TRUE, grf = FALSE)")
         } else {
-          ft <- stats::friedman.test(mat[completos, , drop = FALSE])
-          ft$data.name <- paste(vars, collapse = ", ")
-          r <- capturar(print(ft))
-          r$texto <- paste0(
-            "# Friedman (medidas repetidas, k >= 3 condiciones)\n",
-            "Sujetos completos: ", sum(completos), "\n\n", r$texto)
+          args_fried <- stats::setNames(lapply(vars, function(v) df[[v]]), vars)
+          r <- capturar(do.call(testfriedman, c(args_fried, list(grf = FALSE))))
+          r$texto <- paste0("# Friedman (medidas repetidas, k >= 3 condiciones)\n",
+                            r$texto)
           code <- paste0("library(BioEstatR)\n",
                          "# Friedman (medidas repetidas)\n",
-                         "mat <- as.matrix(datos[, c(",
-                         paste0("\"", vars, "\"", collapse = ", "), ")])\n",
-                         "friedman.test(mat)")
+                         "testfriedman(", paste0("datos$", vars, collapse = ", "),
+                         ", grf = FALSE)")
         }
 
       } else if (identical(input$t_tipo, "mas")) {
