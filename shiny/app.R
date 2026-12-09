@@ -533,9 +533,9 @@ cabecera_ugr <- div(
 barra_autor <- div(
   class = "ugr-subbar",
   tags$span(strong("Universidad de Granada"),
-            " \u2013 Dpto. de Estad\u00edstica e Investigaci\u00f3n Operativa. Unidad Docente de Bioestad\u00edstica, Facultad de Medicina."),
+            " \u2013 Dpto. de Estad\u00edstica, Investigaci\u00f3n Operativa y Ciencia de Datos. Unidad Docente de Bioestad\u00edstica, Facultad de Medicina."),
   tags$span(class = "dot", " \u00b7 "),
-  tags$span(strong("Miguel \u00c1ngel Luque-Fern\u00e1ndez"), " BSc \u00b7 MA \u00b7 MSc \u00b7 MPH \u00b7 PhD \u2013 Dpto. de Estad\u00edstica e I.O."),
+  tags$span("Autor: ", strong("Miguel \u00c1ngel Luque-Fern\u00e1ndez"), ", BSc Maths, MA, MSc Stats, MPH, PhD Epi."),
   tags$span(class = "dot", " \u00b7 "),
   tags$span("Coautores: Pedro Jes\u00fas Femia Marzo, Miguel \u00c1ngel Montero Alonso y ",
             "Juan Manuel Melchor Rodr\u00edguez")
