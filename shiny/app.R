@@ -171,7 +171,7 @@ estilos_ugr <- tags$style(HTML("
     --ugr-blue:  #002855;
     --ugr-blue2: #003d7c;
     --ugr-blue3: #0a4f9e;
-    --ugr-gold:  #FFB81C;
+    --ugr-gold:  #FFD400;
     /* Superficies y texto */
     --bg:        #f6f5f1;
     --surface:   #ffffff;
@@ -289,7 +289,7 @@ estilos_ugr <- tags$style(HTML("
   .navbar .nav-link.active,
   .navbar .nav-item.active > .nav-link {
     color: var(--ugr-gold) !important;
-    background: rgba(255,184,28,.14) !important;
+    background: rgba(255,212,0,.14) !important;
   }
   .navbar .dropdown-menu {
     border: 1px solid var(--border);
@@ -772,30 +772,17 @@ ui <- navbarPage(
             "Una muestra" = "una",
             "Dos muestras independientes" = "dos",
             "Dos muestras relacionadas (medidas repetidas)" = "rel",
-            "Mas de dos muestras (ANOVA / Kruskal-Wallis)" = "mas",
-            "Mas de dos muestras relacionadas (Friedman)" = "mas_rel"
+            "Mas de dos muestras" = "mas"
           ),
           selected = "una"),
+        radioButtons("t_metodo", "Metodo de contraste",
+          choices = c(
+            "Parametrico (t de Student / ANOVA)" = "par",
+            "No parametrico (Wilcoxon / Kruskal-Wallis / Friedman)" = "nopar"
+          ),
+          selected = "par"),
         conditionalPanel(
-          "input.t_tipo != 'mas_rel'",
-          radioButtons("t_metodo", "Metodo de contraste",
-            choices = c(
-              "Parametrico (t de Student / ANOVA)" = "par",
-              "No parametrico (Wilcoxon / Kruskal-Wallis)" = "nopar"
-            ),
-            selected = "par")
-        ),
-        conditionalPanel(
-          "input.t_tipo == 'mas_rel'",
-          p(class = "ayuda",
-            "Dos o mas medidas numericas sobre los mismos sujetos ",
-            "(cada fila es un sujeto; cada variable, una ocasion de medida). ",
-            "Con 2 variables: Wilcoxon apareado (no parametrico). ",
-            "Con 3 o mas: prueba de Friedman (no parametrica)."),
-          uiOutput("ui_t_relmas_vars")
-        ),
-        conditionalPanel(
-          "input.t_tipo != 'mas' && input.t_tipo != 'mas_rel'",
+          "input.t_tipo != 'mas'",
           radioButtons("t_fuente", "Origen de los datos",
             choices = c(
               "Datos resumidos (manual)" = "manual",
@@ -808,11 +795,28 @@ ui <- navbarPage(
         ),
         conditionalPanel(
           "input.t_tipo == 'mas'",
-          p(class = "ayuda",
-            "Compare una variable numerica entre tres o mas grupos: ",
-            "ANOVA (parametrico) o Kruskal-Wallis (no parametrico)."),
-          uiOutput("ui_t_mas_y"),
-          uiOutput("ui_t_mas_g")
+          radioButtons("t_mas_disenio", "Diseno muestral",
+            choices = c(
+              "Muestras independientes" = "indep",
+              "Muestras relacionadas (medidas repetidas)" = "rel"
+            ),
+            selected = "indep"),
+          conditionalPanel(
+            "input.t_mas_disenio == 'indep'",
+            p(class = "ayuda",
+              "Compare una variable numerica entre tres o mas grupos: ",
+              "ANOVA (parametrico) o Kruskal-Wallis (no parametrico)."),
+            uiOutput("ui_t_mas_y"),
+            uiOutput("ui_t_mas_g")
+          ),
+          conditionalPanel(
+            "input.t_mas_disenio == 'rel'",
+            p(class = "ayuda",
+              "Dos o mas medidas numericas sobre los mismos sujetos ",
+              "(cada fila es un sujeto; cada variable, una ocasion de medida). ",
+              "No parametrico: Wilcoxon apareado (2 variables) o Friedman (3 o mas)."),
+            uiOutput("ui_t_relmas_vars")
+          )
         ),
 
         # ---- Una muestra: datos manuales
@@ -908,7 +912,7 @@ ui <- navbarPage(
             h4("Comparacion de medias"),
             caja_resultado("t_out", "t_code", "t_dl")),
         conditionalPanel(
-          "input.t_tipo == 'mas'",
+          "input.t_tipo == 'mas' && input.t_mas_disenio == 'indep'",
           div(class = "card-ugr",
               h4("Graficos"),
               div(class = "result-actions",
@@ -1728,12 +1732,11 @@ server <- function(input, output, session) {
     beta <- 1 - potencia
     delta <- if (estudio) input$t_delta else 0
 
-    # ---- Mas de dos muestras (ANOVA / Kruskal-Wallis) o no parametrico --------
-    if (identical(input$t_tipo, "mas") || identical(input$t_tipo, "mas_rel") ||
-        identical(input$t_metodo, "nopar")) {
+    # ---- Mas de dos muestras (ANOVA / Kruskal-Wallis / Friedman) o no parametrico --
+    if (identical(input$t_tipo, "mas") || identical(input$t_metodo, "nopar")) {
       df <- datos()
 
-      if (identical(input$t_tipo, "mas_rel")) {
+      if (identical(input$t_tipo, "mas") && identical(input$t_mas_disenio, "rel")) {
         req(input$t_relmas_vars)
         vars <- input$t_relmas_vars
         validate(
@@ -1744,6 +1747,8 @@ server <- function(input, output, session) {
         mat <- as.matrix(df[vars])
         completos <- stats::complete.cases(mat)
         validate(need(sum(completos) >= 3, "Se necesitan al menos 3 sujetos completos."))
+        validate(need(identical(input$t_metodo, "nopar"),
+                      "ANOVA de medidas repetidas no esta implementado. Use el metodo No parametrico (Friedman)."))
 
         if (length(vars) == 2) {
           r <- capturar(testwx(m1 = df[[vars[1]]], m2 = df[[vars[2]]],
