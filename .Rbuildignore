@@ -8,3 +8,5 @@
 ^\.github$
 ^doc$
 ^Meta$
+^data-raw$
+^shiny/BioEstatR_pkg$

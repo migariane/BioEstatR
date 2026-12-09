@@ -31,6 +31,10 @@ En la versión 1.0.2 se han corregido varios procedimientos inferenciales (el va
 
 En la versión 1.0.3 se incorporan tres funciones nuevas de análisis descriptivo: `descriptiva`, `forma` y `posicion`.
 
+En la versión 1.1.0 se incorporan tres funciones de análisis de supervivencia
+(`kaplan_meier`, `tabla_vida` y `rcox`) y, en la base de datos `osteo`, dos
+variables de tiempo hasta el evento (`tiempo_osteo` y `evento_osteo`).
+
 ## Uso
 
 ### Análisis descriptivo
@@ -108,6 +112,43 @@ rlogits(osteo_cue ~ imc, data = osteo)
 ```{r rlogitm, warning=F}
 # Ejemplo de regresión logística múltiple
 rlogitm(osteo_cue ~ imc + edad + tevol, data = osteo, grf=T)
+```
+
+### Análisis de supervivencia
+
+El análisis de supervivencia estudia el tiempo hasta un evento teniendo en cuenta la censura.
+El conjunto `osteo` incorpora las variables `tiempo_osteo` (tiempo de seguimiento, en años) y
+`evento_osteo` (1 = osteoporosis desarrollada en el cuello del fémur, 0 = censurado).
+
+#### Kaplan-Meier y Nelson-Aalen
+
+`kaplan_meier` estima la función de supervivencia de Kaplan-Meier y la incidencia acumulada a
+partir del riesgo acumulado de Nelson-Aalen, con la mediana de supervivencia y el contraste
+log-rank si se indica un factor de agrupación.
+
+```{r kaplan-meier}
+kaplan_meier(time = osteo$tiempo_osteo, event = osteo$evento_osteo,
+             group = osteo$sexo, grf = FALSE)
+```
+
+#### Tabla de vida
+
+`tabla_vida` construye la tabla de vida actuarial por intervalos de tiempo, con la probabilidad
+condicional de evento, la supervivencia acumulada, su error estándar de Greenwood y la tasa de
+incidencia.
+
+```{r tabla-vida}
+tabla_vida(time = osteo$tiempo_osteo, event = osteo$evento_osteo, grf = FALSE)
+```
+
+#### Regresión de Cox
+
+`rcox` ajusta el modelo semiparamétrico de riesgos proporcionales de Cox para el ajuste
+multivariable, con las razones de riesgos (hazard ratios), los contrastes globales, la
+concordancia (C-index) y el diagnóstico de riesgos proporcionales (residuos de Schoenfeld).
+
+```{r rcox}
+rcox(survival::Surv(tiempo_osteo, evento_osteo) ~ edad + imc, data = osteo, grf = FALSE)
 ```
 
 ## Intervalos de confianza y tablas de contingencia

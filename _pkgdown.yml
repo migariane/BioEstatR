@@ -44,6 +44,13 @@ reference:
   - rlogits
   - rlogitm
 
+- title: Analisis de supervivencia
+  desc: Tiempo hasta el evento, censura y riesgos proporcionales
+  contents:
+  - kaplan_meier
+  - tabla_vida
+  - rcox
+
 - title: Tamano de muestra
   contents:
   - nm

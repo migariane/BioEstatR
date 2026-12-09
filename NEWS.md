@@ -1,5 +1,46 @@
 # News
 
+# BioEstatR 1.1.0
+* Analisis de supervivencia. Tres nuevas funciones para datos de tiempo hasta el
+  evento (con censura):
+  * `kaplan_meier`: estimacion no parametrica de la supervivencia y de la
+    incidencia acumulada con dos estimadores seleccionables (argumento
+    `metodo`): Kaplan-Meier (`"km"`, supervivencia e incidencia acumulada) y
+    Aalen-Nelson (`"na"`, incidencia acumulada). Incluye la mediana de
+    supervivencia, los intervalos de confianza de Greenwood y, con un factor de
+    agrupacion, el contraste de rangos logaritmicos (log-rank), ademas de los
+    graficos correspondientes.
+  * `tabla_vida`: tabla de vida actuarial por intervalos de tiempo (sujetos en
+    riesgo, eventos, censuras, probabilidad condicional de evento, supervivencia
+    acumulada, error estandar de Greenwood y tasa de incidencia).
+  * `rcox`: modelo semiparametrico de riesgos proporcionales de Cox para el
+    ajuste multivariable. Devuelve las razones de riesgos (hazard ratios) con sus
+    intervalos de confianza, los contrastes globales (razon de verosimilitudes,
+    Wald y score), la concordancia (C-index), el AIC y el contraste de riesgos
+    proporcionales (residuos de Schoenfeld), ademas de las curvas de
+    supervivencia global, ajustada o ambas (argumento `plot`).
+* Base de datos `osteo`: se incorporan dos variables de tiempo hasta el evento,
+  `tiempo_osteo` (tiempo de seguimiento, en anos) y `evento_osteo` (indicador de
+  evento), relacionadas con el desarrollo de osteoporosis en el cuello del femur.
+  Se corrigen, ademas, dos erratas de la documentacion (la variable `sztri`
+  estaba duplicada como `szl24`).
+* Documentacion: referencias clasicas y de referencia para cada procedimiento
+  (Kaplan-Meier, Nelson-Aalen, Greenwood, Mantel, Cox, Cutler-Ederer, etc.).
+* La dependencia `survival` se incorpora a `Imports`.
+* Nueva pestana **Supervivencia** en la aplicacion interactiva Shiny, con
+  Kaplan-Meier, Aalen-Nelson, tabla de vida y regresion de Cox (con graficos de
+  supervivencia global y ajustada).
+* Autoria: Miguel Angel Luque Fernandez pasa a figurar como autor y creador
+  (`aut`, `cre`) junto a Pedro Femia Marzo.
+* `descriptiva`: incorpora la moda (y su frecuencia) como medida de tendencia
+  central de las variables cuantitativas, con indicacion cuando la distribucion
+  es multimodal.
+* Aplicacion Shiny:
+  * Exportacion de graficos (PNG y PDF) en Normalidad, Regresion y Supervivencia.
+  * Pestana Medias ampliada con opciones no parametricas (Wilcoxon para una
+    muestra, dos muestras y muestras relacionadas) y con comparacion de mas de
+    dos muestras mediante ANOVA (parametrico) y Kruskal-Wallis (no parametrico).
+
 # BioEstatR 1.0.3
 * Nuevas funciones de analisis descriptivo:
   * `descriptiva`: rutina global de estadistica descriptiva. Para cada variable de un vector o

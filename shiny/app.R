@@ -10,7 +10,7 @@
 #
 # Autor de la aplicacion:
 #   Miguel \u00c1ngel Luque-Fern\u00e1ndez, MA - MSc - MPH
-#   Dpto. de Estad\u00edstica e Investigaci\u00f3n Operativa
+#   Dpto. de Estad\u00edstica, Investigaci\u00f3n Operativa y Ciencia de Datos
 #   Universidad de Granada (UGR)
 # Coautores del paquete BioEstatR:
 #   Pedro Jes\u00fas Femia Marzo, Miguel \u00c1ngel Montero Alonso y
@@ -27,8 +27,8 @@ library(shiny)
 # shinyapps.io, donde el paquete no esta disponible por defecto).
 if (!requireNamespace("BioEstatR", quietly = TRUE)) {
   candidatos <- c(
-    file.path("BioEstatR_pkg", "BioEstatR_1.0.3.tar.gz"),
-    file.path("shiny", "BioEstatR_pkg", "BioEstatR_1.0.3.tar.gz")
+    file.path("BioEstatR_pkg", "BioEstatR_1.1.0.tar.gz"),
+    file.path("shiny", "BioEstatR_pkg", "BioEstatR_1.1.0.tar.gz")
   )
   tarball <- candidatos[file.exists(candidatos)][1]
   if (!is.na(tarball)) {
@@ -136,6 +136,20 @@ escribir_docx <- function(texto, codigo = NULL, titulo = "BioEstatR",
 
   print(doc, target = fichero)
   invisible(fichero)
+}
+
+# Valor por defecto cuando la entrada aun no existe o es NULL.
+`%||%` <- function(x, y) if (is.null(x)) y else x
+
+# Dimension valida para la rejilla RxC (entre 2 y 12).
+rxc_dim <- function(x, defecto = 2) {
+  if (is.null(x) || !is.finite(x)) return(defecto)
+  max(2, min(12, as.integer(x)))
+}
+
+# Etiqueta de fila/columna: usa el texto introducido o el valor por defecto.
+etiqueta <- function(x, defecto) {
+  if (is.null(x) || !nzchar(trimws(x))) defecto else trimws(x)
 }
 
 # Variables numericas y factores del data.frame activo.
@@ -427,6 +441,23 @@ estilos_ugr <- tags$style(HTML("
   }
   .footer-ugr a { color: var(--ugr-blue2); font-weight: 600; }
 
+  /* --- Rejilla de frecuencias (tablas RxC) --- */
+  .rxc-grid { margin-top: var(--s2); }
+  .rxc-grid th, .rxc-grid td { padding: 2px; vertical-align: middle; }
+  .rxc-grid thead th {
+    background: #eef2f7;
+    font-size: .74rem;
+    text-align: center;
+  }
+  .rxc-grid .shiny-input-container { margin-bottom: 0; width: 100% !important; }
+  .rxc-grid input {
+    font-size: .8rem;
+    padding: .2rem .35rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .rxc-grid tbody td:first-child input { font-weight: 600; text-align: left; }
+
   /* --- Varios --- */
   .badge-ugr {
     display: inline-block;
@@ -476,14 +507,19 @@ cabecera_ugr <- div(
           strong("Miguel \u00c1ngel Luque-Fern\u00e1ndez, BSc \u00b7 MA \u00b7 MSc \u00b7 MPH \u00b7 PhD",
                  style = "color: #fff;")),
         br(),
-        "Dpto. de Estad\u00edstica e Investigaci\u00f3n Operativa, Universidad de Granada",
+        "Dpto. de Estad\u00edstica, Investigaci\u00f3n Operativa y Ciencia de Datos, Universidad de Granada",
         br(),
         tags$a(href = "https://migariane.github.io/MatematicaEstadisticaMedicinaR/", target = "_blank",
           tags$span(style = "color: var(--ugr-gold); font-weight: 600;",
                     "Matem\u00e1tica, Estad\u00edstica y Medicina con R")),
         br(),
-        tags$span(style = "color:#cbd5e1;",
-          "Coautores: Pedro Jes\u00fas Femia Marzo, Miguel \u00c1ngel Montero Alonso y Juan Manuel Melchor Rodr\u00edguez")
+        tags$span(style = "color:#cbd5e1;", "Coautores:"),
+        br(),
+        tags$span(style = "color:#cbd5e1;", "Pedro Jes\u00fas Femia Marzo"),
+        br(),
+        tags$span(style = "color:#cbd5e1;", "Miguel \u00c1ngel Montero Alonso"),
+        br(),
+        tags$span(style = "color:#cbd5e1;", "Juan Manuel Melchor Rodr\u00edguez")
       )
     ),
     column(
@@ -497,12 +533,7 @@ cabecera_ugr <- div(
 barra_autor <- div(
   class = "ugr-subbar",
   tags$span(strong("Universidad de Granada"),
-            " \u2013 Dpto. de Estad\u00edstica e Investigaci\u00f3n Operativa"),
-  tags$span(class = "dot", " \u00b7 "),
-  tags$span(strong("Miguel \u00c1ngel Luque-Fern\u00e1ndez"), " BSc \u00b7 MA \u00b7 MSc \u00b7 MPH \u00b7 PhD \u2013 Dpto. de Estad\u00edstica e I.O."),
-  tags$span(class = "dot", " \u00b7 "),
-  tags$span("Coautores: Pedro Jes\u00fas Femia Marzo, Miguel \u00c1ngel Montero Alonso y ",
-            "Juan Manuel Melchor Rodr\u00edguez")
+            " \u2013 Dpto. de Estad\u00edstica, Investigaci\u00f3n Operativa y Ciencia de Datos. Unidad Docente de Bioestad\u00edstica, Facultad de Medicina.")
 )
 
 pie_ugr <- tags$footer(
@@ -515,7 +546,7 @@ pie_ugr <- tags$footer(
   tags$br(),
   tags$a(href = "https://maluque.netlify.app", target = "_blank",
          "Miguel \u00c1ngel Luque-Fern\u00e1ndez, BSc \u00b7 MA \u00b7 MSc \u00b7 MPH \u00b7 PhD"),
-  " \u2013 Dpto. de Estad\u00edstica e Investigaci\u00f3n Operativa, UGR",
+  " \u2013 Dpto. de Estad\u00edstica, Investigaci\u00f3n Operativa y Ciencia de Datos, UGR",
   tags$br(),
   tags$a(href = "https://migariane.github.io/MatematicaEstadisticaMedicinaR/", target = "_blank",
          "Matem\u00e1tica, Estad\u00edstica y Medicina con R"),
@@ -575,7 +606,7 @@ ui <- navbarPage(
           tags$ol(
             tags$li("Elija un conjunto de datos en la pesta\u00f1a ", strong("Mis datos"),
                     " (por defecto ", code("osteo"),
-                    ", dataset incluido en BioEstatR: 94 pacientes de medicina interna con 27 variables sobre edad, sexo, peso, talla, IMC, hábitos tabáquico/alcohólico y indicadores clínicos como creatinina, hemoglobina A1c y calcio)."),
+                    ", dataset incluido en BioEstatR: 94 pacientes de medicina interna con 29 variables sobre edad, sexo, peso, talla, IMC, hábitos tabáquico/alcohólico, indicadores clínicos como creatinina, hemoglobina A1c y calcio, y dos variables de tiempo hasta el evento (", code("tiempo_osteo"), " y ", code("evento_osteo"), ") para el análisis de supervivencia)."),
             tags$li("Vaya a la pestana del analisis que necesite."),
             tags$li("Seleccione las variables y pulse el boton de calcular."),
             tags$li("Copie el informe, o abra el codigo R para reproducirlo.")
@@ -605,11 +636,12 @@ ui <- navbarPage(
               tags$tr(tags$td("Descriptiva"),     tags$td(code("descriptiva, freq"))),
               tags$tr(tags$td("Normalidad"),      tags$td(code("testnormal"))),
               tags$tr(tags$td("Medias"),          tags$td(code("testt"))),
-              tags$tr(tags$td("Proporciones"),    tags$td(code("testp"))),
               tags$tr(tags$td("Intervalos"),      tags$td(code("icm, icp"))),
               tags$tr(tags$td("Tablas 2\u00d72"),      tags$td(code("tabla2x2"))),
+              tags$tr(tags$td("Tablas RxC"),      tags$td(code("tablarxc + fisher.test"))),
               tags$tr(tags$td("McNemar"),         tags$td(code("testmcnemar"))),
               tags$tr(tags$td("Regresi\u00f3n"),       tags$td(code("rls, rlm, rlogits"))),
+              tags$tr(tags$td("Supervivencia"),    tags$td(code("kaplan_meier, tabla_vida, rcox"))),
               tags$tr(tags$td("Tama\u00f1o muestral"), tags$td(code("nm, np, nl")))
             )
           ),
@@ -715,7 +747,14 @@ ui <- navbarPage(
       mainPanel(
         width = 9,
         div(class = "card-ugr", h4("Test de normalidad"),
-            caja_resultado("norm_out", "norm_code", "norm_dl"),
+            caja_resultado("norm_out", "norm_code", "norm_dl")),
+        div(class = "card-ugr",
+            h4("Graficos"),
+            div(class = "result-actions",
+                downloadButton("norm_dl_plot_png", "Grafico (PNG)",
+                               class = "btn-sm btn-success"),
+                downloadButton("norm_dl_plot_pdf", "Grafico (PDF)",
+                               class = "btn-sm btn-outline-secondary")),
             plotOutput("norm_plot", height = "420px"))
       )
     )
@@ -732,15 +771,49 @@ ui <- navbarPage(
           choices = c(
             "Una muestra" = "una",
             "Dos muestras independientes" = "dos",
-            "Dos muestras relacionadas (medidas repetidas)" = "rel"
+            "Dos muestras relacionadas (medidas repetidas)" = "rel",
+            "Mas de dos muestras (ANOVA / Kruskal-Wallis)" = "mas",
+            "Mas de dos muestras relacionadas (Friedman)" = "mas_rel"
           ),
           selected = "una"),
-        radioButtons("t_fuente", "Origen de los datos",
-          choices = c(
-            "Datos resumidos (manual)" = "manual",
-            "Variables de los datos cargados" = "datos"
-          ),
-          selected = "manual"),
+        conditionalPanel(
+          "input.t_tipo != 'mas_rel'",
+          radioButtons("t_metodo", "Metodo de contraste",
+            choices = c(
+              "Parametrico (t de Student / ANOVA)" = "par",
+              "No parametrico (Wilcoxon / Kruskal-Wallis)" = "nopar"
+            ),
+            selected = "par")
+        ),
+        conditionalPanel(
+          "input.t_tipo == 'mas_rel'",
+          p(class = "ayuda",
+            "Dos o mas medidas numericas sobre los mismos sujetos ",
+            "(cada fila es un sujeto; cada variable, una ocasion de medida). ",
+            "Con 2 variables: Wilcoxon apareado (no parametrico). ",
+            "Con 3 o mas: prueba de Friedman (no parametrica)."),
+          uiOutput("ui_t_relmas_vars")
+        ),
+        conditionalPanel(
+          "input.t_tipo != 'mas' && input.t_tipo != 'mas_rel'",
+          radioButtons("t_fuente", "Origen de los datos",
+            choices = c(
+              "Datos resumidos (manual)" = "manual",
+              "Variables de los datos cargados" = "datos"
+            ),
+            selected = "manual"),
+          p(class = "ayuda",
+            "El metodo no parametrico requiere los datos en bruto ",
+            "(origen 'Variables de los datos cargados').")
+        ),
+        conditionalPanel(
+          "input.t_tipo == 'mas'",
+          p(class = "ayuda",
+            "Compare una variable numerica entre tres o mas grupos: ",
+            "ANOVA (parametrico) o Kruskal-Wallis (no parametrico)."),
+          uiOutput("ui_t_mas_y"),
+          uiOutput("ui_t_mas_g")
+        ),
 
         # ---- Una muestra: datos manuales
         conditionalPanel(
@@ -832,29 +905,19 @@ ui <- navbarPage(
       mainPanel(
         width = 9,
         div(class = "card-ugr",
-            h4("Comparacion de medias (t de Student)"),
-            caja_resultado("t_out", "t_code", "t_dl"))
-      )
-    )
-  ),
-
-  # ---------------------------------------------------------- Proporciones ----
-  tabPanel(
-    "Proporciones",
-    sidebarLayout(
-      sidebarPanel(
-        width = 3,
-        class = "sidebar-panel-scroll",
-        numericInput("p_x", "N\u00famero de \u00e9xitos", 40, min = 0, step = 1),
-        numericInput("p_n", "Tama\u00f1o muestral", 100, min = 1, step = 1),
-        numericInput("p_p0", "Proporcion hipotetica (H0)", 0.5, 0.001, 0.999, 0.001),
-        numericInput("p_alfa", "Nivel de significacion (alfa)", 0.05, 0.001, 0.2, 0.001),
-        actionButton("p_go", "Calcular", class = "btn-primary w-100")
-      ),
-      mainPanel(
-        width = 9,
-        div(class = "card-ugr", h4("Contraste de una proporci\u00f3n"),
-            caja_resultado("p_out", "p_code", "p_dl"))
+            h4("Comparacion de medias"),
+            caja_resultado("t_out", "t_code", "t_dl")),
+        conditionalPanel(
+          "input.t_tipo == 'mas'",
+          div(class = "card-ugr",
+              h4("Graficos"),
+              div(class = "result-actions",
+                  downloadButton("t_dl_plot_png", "Grafico (PNG)",
+                                 class = "btn-sm btn-success"),
+                  downloadButton("t_dl_plot_pdf", "Grafico (PDF)",
+                                 class = "btn-sm btn-outline-secondary")),
+              plotOutput("t_plot", height = "420px"))
+        )
       )
     )
   ),
@@ -923,6 +986,65 @@ ui <- navbarPage(
     )
   ),
 
+  # ----------------------------------------------------------- Tablas RxC ----
+  tabPanel(
+    "Tablas RxC",
+    sidebarLayout(
+      sidebarPanel(
+        width = 3,
+        class = "sidebar-panel-scroll",
+        p(class = "ayuda",
+          "Analisis de tablas de contingencia RxC (R y/o C mayores a 2). ",
+          "Si el test chi-cuadrado no es valido (frecuencias esperadas demasiado pequenas), ",
+          "se a\u00f1ade el test exacto de Fisher."),
+        radioButtons("rxc_fuente", "Origen de los datos",
+          choices = c(
+            "Datos agrupados (tabla de frecuencias)" = "manual",
+            "Variables de los datos cargados" = "datos"
+          ),
+          selected = "manual"),
+
+        # ---- Datos agrupados: rejilla editable
+        conditionalPanel(
+          "input.rxc_fuente == 'manual'",
+          p(class = "ayuda",
+            "Indique las dimensiones y rellene la rejilla con las frecuencias ",
+            "observadas. Puede editar los nombres de filas y columnas."),
+          fluidRow(
+            column(6, numericInput("rxc_nr", "Filas (R)", 2, min = 2, max = 12, step = 1)),
+            column(6, numericInput("rxc_nc", "Columnas (C)", 3, min = 2, max = 12, step = 1))
+          ),
+          uiOutput("ui_rxc_grid")
+        ),
+
+        # ---- Variables del dataset
+        conditionalPanel(
+          "input.rxc_fuente == 'datos'",
+          p(class = "ayuda",
+            "Cada fila del fichero es un individuo; la tabla se construye ",
+            "cruzando las dos variables seleccionadas."),
+          uiOutput("ui_rxc_fvar"),
+          uiOutput("ui_rxc_cvar")
+        ),
+
+        hr(),
+        checkboxInput("rxc_tablas",
+                      "Mostrar tablas complementarias (esperadas, porcentajes, residuos)",
+                      FALSE),
+        actionButton("rxc_go", "Calcular tabla RxC", class = "btn-primary w-100")
+      ),
+      mainPanel(
+        width = 9,
+        div(class = "card-ugr",
+            h4("Tabla de frecuencias observadas"),
+            p(class = "ayuda", "Vista previa de los datos que se van a analizar."),
+            tableOutput("rxc_preview")),
+        div(class = "card-ugr", h4("Analisis de tabla RxC"),
+            caja_resultado("rxc_out", "rxc_code", "rxc_dl"))
+      )
+    )
+  ),
+
   # -------------------------------------------------------------- McNemar ----
   tabPanel(
     "McNemar",
@@ -972,8 +1094,83 @@ ui <- navbarPage(
           "input.reg_tipo == 'rls' || input.reg_tipo == 'rlogits'",
           div(class = "card-ugr",
               h4("Graficos del modelo"),
+              div(class = "result-actions",
+                  downloadButton("reg_dl_plot_png", "Grafico (PNG)",
+                                 class = "btn-sm btn-success"),
+                  downloadButton("reg_dl_plot_pdf", "Grafico (PDF)",
+                                 class = "btn-sm btn-outline-secondary")),
               plotOutput("reg_plot", height = "520px"))
         )
+      )
+    )
+  ),
+
+  # --------------------------------------------------------- Supervivencia ----
+  tabPanel(
+    "Supervivencia",
+    sidebarLayout(
+      sidebarPanel(
+        width = 3,
+        class = "sidebar-panel-scroll",
+        uiOutput("ui_surv_dataset"),
+        radioButtons("surv_tipo", "Tipo de analisis",
+          choices = c(
+            "Kaplan-Meier (supervivencia e incidencia)" = "km",
+            "Aalen-Nelson (incidencia acumulada)" = "na",
+            "Tabla de vida (actuarial)" = "tabla_vida",
+            "Regresion de Cox (multivariable)" = "cox"
+          ),
+          selected = "km"),
+        uiOutput("ui_surv_time"),
+        uiOutput("ui_surv_event"),
+        conditionalPanel(
+          "input.surv_tipo == 'km' || input.surv_tipo == 'na'",
+          uiOutput("ui_surv_group")
+        ),
+        conditionalPanel(
+          "input.surv_tipo == 'km'",
+          radioButtons("surv_figura", "Figura (Kaplan-Meier)",
+            choices = c(
+              "Supervivencia S(t)" = "supervivencia",
+              "Incidencia acumulada F(t)" = "incidencia"
+            ),
+            selected = "supervivencia")
+        ),
+        conditionalPanel(
+          "input.surv_tipo == 'tabla_vida'",
+          numericInput("surv_intervalo", "Amplitud del intervalo (0 = automatico)",
+                       0, min = 0, step = 1)
+        ),
+        conditionalPanel(
+          "input.surv_tipo == 'cox'",
+          uiOutput("ui_surv_covars"),
+          radioButtons("surv_plot_tipo", "Grafico de supervivencia",
+            choices = c(
+              "Ajustada (Cox)" = "adjusted",
+              "Global (Kaplan-Meier)" = "overall",
+              "Ambas" = "both"
+            ),
+            selected = "both"),
+          p(class = "ayuda",
+            "Ajusta el modelo de riesgos proporcionales de Cox con las ",
+            "variables explicativas seleccionadas.")
+        ),
+        numericInput("surv_alfa", "Nivel de significacion (alfa)", 0.05, 0.001, 0.2, 0.001),
+        numericInput("surv_decs", "Decimales", 3, 1, 6, 1),
+        actionButton("surv_go", "Calcular", class = "btn-primary w-100")
+      ),
+      mainPanel(
+        width = 9,
+        div(class = "card-ugr", h4("Analisis de supervivencia"),
+            caja_resultado("surv_out", "surv_code", "surv_dl")),
+        div(class = "card-ugr",
+            h4("Graficos"),
+            div(class = "result-actions",
+                downloadButton("surv_dl_plot_png", "Grafico (PNG)",
+                               class = "btn-sm btn-success"),
+                downloadButton("surv_dl_plot_pdf", "Grafico (PDF)",
+                               class = "btn-sm btn-outline-secondary")),
+            plotOutput("surv_plot", height = "520px"))
       )
     )
   ),
@@ -1088,6 +1285,23 @@ ui <- navbarPage(
         p("Se usa cuando la variable respuesta es binaria (si/no). El modelo ",
           "estima como cambia el logaritmo de la odds (log-odds) al aumentar una ",
           "unidad la variable explicativa; exp(beta) es la odds ratio."),
+        h4("Analisis de supervivencia"),
+        p("El analisis de supervivencia estudia el ", strong("tiempo hasta un evento"),
+          " (por ejemplo, hasta desarrollar osteoporosis) teniendo en cuenta la ",
+          strong("censura"), ": los sujetos que no han sufrido el evento al final ",
+          "del seguimiento aportan informacion parcial. La pestana Supervivencia ",
+          "ofrece tres rutinas:"),
+        tags$ul(
+          tags$li(code("kaplan_meier"), ": estima la funcion de supervivencia S(t) ",
+                  "(Kaplan-Meier) y la incidencia acumulada (Nelson-Aalen), con el ",
+                  "test log-rank para comparar grupos."),
+          tags$li(code("tabla_vida"), ": tabla de vida actuarial por intervalos de ",
+                  "tiempo (probabilidad condicional de evento, supervivencia ",
+                  "acumulada, error estandar de Greenwood y tasa de incidencia)."),
+          tags$li(code("rcox"), ": modelo de riesgos proporcionales de Cox para el ",
+                  "ajuste multivariable; exp(beta) es la ", strong("hazard ratio (HR)"),
+                  ", e incluye el diagnostico de riesgos proporcionales (Schoenfeld).")
+        ),
         hr(),
         h4("Documentacion completa"),
         p("Cada funcion esta documentada en R con ", code("?nombre_funcion"),
@@ -1214,6 +1428,21 @@ server <- function(input, output, session) {
       selected = if (length(cats) > 1) cats[2] else cats[1])
   })
 
+  output$ui_rxc_fvar <- renderUI({
+    df <- datos()
+    cats <- c(vars_cat(df), vars_num_con_cat(df))
+    if (!length(cats)) cats <- names(df)
+    selectInput("rxc_fvar", "Variable filas (R)", choices = cats, selected = cats[1])
+  })
+
+  output$ui_rxc_cvar <- renderUI({
+    df <- datos()
+    cats <- c(vars_cat(df), vars_num_con_cat(df))
+    if (!length(cats)) cats <- names(df)
+    selectInput("rxc_cvar", "Variable columnas (C)", choices = cats,
+      selected = if (length(cats) > 1) cats[2] else cats[1])
+  })
+
   output$ui_reg_dataset <- renderUI({
     p(class = "ayuda", paste("Datos:", nrow(datos()), "filas"))
   })
@@ -1246,6 +1475,54 @@ server <- function(input, output, session) {
     if (!length(num)) num <- names(df)
     selectInput("nm_var", "Variable de la muestra piloto",
       choices = num, selected = num[1])
+  })
+
+  # ---- Selectores para el analisis de supervivencia -------------------------
+  output$ui_surv_dataset <- renderUI({
+    p(class = "ayuda", paste("Datos:", nrow(datos()), "filas"))
+  })
+
+  output$ui_surv_time <- renderUI({
+    df <- datos()
+    num <- vars_num(df)
+    if (!length(num)) num <- names(df)
+    selectInput("surv_time", "Variable de tiempo (seguimiento)",
+      choices = num,
+      selected = if ("tiempo_osteo" %in% num) "tiempo_osteo" else num[1])
+  })
+
+  output$ui_surv_event <- renderUI({
+    df <- datos()
+    num01 <- names(df)[vapply(df, function(v) {
+      is.numeric(v) && all(stats::na.omit(v) %in% c(0, 1))
+    }, logical(1))]
+    bin_fac <- names(df)[vapply(df, function(v) {
+      (is.factor(v) || is.character(v)) &&
+        length(unique(stats::na.omit(v))) == 2
+    }, logical(1))]
+    cand <- unique(c(num01, bin_fac))
+    if (!length(cand)) cand <- c(vars_num_con_cat(df), names(df)[1])[1]
+    selectInput("surv_event", "Variable de evento (1 = evento, 0 = censurado)",
+      choices = cand,
+      selected = if ("evento_osteo" %in% cand) "evento_osteo" else cand[1])
+  })
+
+  output$ui_surv_group <- renderUI({
+    df <- datos()
+    cats <- vars_cat(df)
+    choices <- c("Sin grupo (global)" = "", cats)
+    selectInput("surv_group", "Variable de agrupacion (opcional)",
+      choices = choices, selected = "")
+  })
+
+  output$ui_surv_covars <- renderUI({
+    df <- datos()
+    cand <- c(vars_num(df), vars_cat(df))
+    if (!length(cand)) cand <- names(df)
+    cand <- setdiff(cand, c(input$surv_time, input$surv_event))
+    selectInput("surv_covars", "Variable(s) explicativa(s)",
+      choices = cand, multiple = TRUE,
+      selected = cand[min(2, length(cand))])
   })
 
   # ---- Selectores para proporcion desde dataset (tamaño muestral) -----------
@@ -1313,6 +1590,34 @@ server <- function(input, output, session) {
     selectInput("t_rel_v2", "Variable 2 (medida final)",
       choices = num,
       selected = if (length(num) > 1) num[2] else num[1])
+  })
+
+  # ---- Selectores para mas de dos muestras (ANOVA / Kruskal-Wallis) ----------
+  output$ui_t_mas_y <- renderUI({
+    df <- datos()
+    num <- vars_num(df)
+    if (!length(num)) num <- names(df)
+    selectInput("t_mas_y", "Variable respuesta (numerica)",
+      choices = num,
+      selected = if ("imc" %in% num) "imc" else num[1])
+  })
+
+  output$ui_t_mas_g <- renderUI({
+    df <- datos()
+    cats <- vars_cat(df)
+    if (!length(cats)) cats <- names(df)
+    selectInput("t_mas_g", "Variable de agrupacion (3 o mas grupos)",
+      choices = cats,
+      selected = if ("grupo_edad" %in% cats) "grupo_edad" else cats[1])
+  })
+
+  # ---- Selector para muestras relacionadas no parametricas (2) / Friedman (3+) --
+  output$ui_t_relmas_vars <- renderUI({
+    df <- datos()
+    num <- vars_num(df)
+    selectizeInput("t_relmas_vars", "Variables repetidas (2 o mas)",
+      choices = num, multiple = TRUE,
+      selected = if (length(num) >= 2) num[1:2] else num)
   })
 
   # ---- Descriptiva ----------------------------------------------------------
@@ -1388,12 +1693,185 @@ server <- function(input, output, session) {
     })
   })
 
+  # ---- Descarga de los graficos de normalidad (PNG y PDF) -------------------
+  descargar_grafico_normalidad <- function(file, formato) {
+    df <- shiny::isolate(datos())
+    x <- df[[input$norm_var]]
+    if (formato == "png") {
+      grDevices::png(file, width = 900, height = 450, res = 110)
+    } else {
+      grDevices::pdf(file, width = 11, height = 5.5)
+    }
+    on.exit(grDevices::dev.off(), add = TRUE)
+    graf_normal(x, input$norm_var)
+    invisible(NULL)
+  }
+
+  output$norm_dl_plot_png <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_normalidad_", format(Sys.time(), "%Y%m%d_%H%M"), ".png")
+    },
+    content = function(file) descargar_grafico_normalidad(file, "png")
+  )
+
+  output$norm_dl_plot_pdf <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_normalidad_", format(Sys.time(), "%Y%m%d_%H%M"), ".pdf")
+    },
+    content = function(file) descargar_grafico_normalidad(file, "pdf")
+  )
+
   # ---- t de Student (1 muestra, 2 independientes, 2 relacionadas) -----------
   observeEvent(input$t_go, {
     estudio <- isTRUE(input$t_estudio)
     potencia <- if (estudio) input$t_potencia else 0.8
     beta <- 1 - potencia
     delta <- if (estudio) input$t_delta else 0
+
+    # ---- Mas de dos muestras (ANOVA / Kruskal-Wallis) o no parametrico --------
+    if (identical(input$t_tipo, "mas") || identical(input$t_tipo, "mas_rel") ||
+        identical(input$t_metodo, "nopar")) {
+      df <- datos()
+
+      if (identical(input$t_tipo, "mas_rel")) {
+        req(input$t_relmas_vars)
+        vars <- input$t_relmas_vars
+        validate(
+          need(length(vars) >= 2, "Seleccione al menos 2 variables (medidas repetidas)."),
+          need(all(vars %in% names(df)), "Variables no validas."),
+          need(all(sapply(df[vars], is.numeric)), "Todas las variables deben ser numericas.")
+        )
+        mat <- as.matrix(df[vars])
+        completos <- stats::complete.cases(mat)
+        validate(need(sum(completos) >= 3, "Se necesitan al menos 3 sujetos completos."))
+
+        if (length(vars) == 2) {
+          r <- capturar(testwx(m1 = df[[vars[1]]], m2 = df[[vars[2]]],
+                               par = TRUE, grf = FALSE))
+          r$texto <- gsub("df[[vars[1]]]", vars[1], r$texto, fixed = TRUE)
+          r$texto <- gsub("df[[vars[2]]]", vars[2], r$texto, fixed = TRUE)
+          r$texto <- paste0("# Dos muestras relacionadas no parametrico\n",
+                            r$texto)
+          code <- paste0("library(BioEstatR)\n",
+                         "# Dos muestras relacionadas no parametrico\n",
+                         "testwx(m1 = datos$", vars[1], ", m2 = datos$", vars[2],
+                         ", par = TRUE, grf = FALSE)")
+        } else {
+          ft <- stats::friedman.test(mat[completos, , drop = FALSE])
+          ft$data.name <- paste(vars, collapse = ", ")
+          r <- capturar(print(ft))
+          r$texto <- paste0(
+            "# Friedman (medidas repetidas, k >= 3 condiciones)\n",
+            "Sujetos completos: ", sum(completos), "\n\n", r$texto)
+          code <- paste0("library(BioEstatR)\n",
+                         "# Friedman (medidas repetidas)\n",
+                         "mat <- as.matrix(datos[, c(",
+                         paste0("\"", vars, "\"", collapse = ", "), ")])\n",
+                         "friedman.test(mat)")
+        }
+
+      } else if (identical(input$t_tipo, "mas")) {
+        req(input$t_mas_y, input$t_mas_g)
+        validate(
+          need(all(c(input$t_mas_y, input$t_mas_g) %in% names(df)),
+               "Variables no validas."),
+          need(is.numeric(df[[input$t_mas_y]]),
+               "La variable respuesta debe ser numerica.")
+        )
+        y <- df[[input$t_mas_y]]
+        g <- droplevels(as.factor(df[[input$t_mas_g]]))
+        validate(need(nlevels(g) >= 2,
+                      "La variable de agrupacion necesita al menos 2 niveles."))
+
+        if (identical(input$t_metodo, "nopar")) {
+          kt <- stats::kruskal.test(y ~ g)
+          r <- capturar(print(kt))
+          r$texto <- paste0(
+            "# Kruskal-Wallis (comparacion de k grupos independientes)\n",
+            "Variable respuesta: ", input$t_mas_y,
+            "\nAgrupacion: ", input$t_mas_g, "\n\n", r$texto)
+          code <- paste0("library(BioEstatR)\n",
+                         "# Kruskal-Wallis (comparacion de k grupos)\n",
+                         "kruskal.test(datos$", input$t_mas_y,
+                         " ~ as.factor(datos$", input$t_mas_g, "))")
+        } else {
+          aov_obj <- stats::aov(y ~ g)
+          suma <- summary(aov_obj)
+          medias <- tapply(y, g, function(z) round(mean(z, na.rm = TRUE), 3))
+          r <- capturar(print(suma))
+          r$texto <- paste0(
+            "# ANOVA de una via (comparacion de k grupos independientes)\n",
+            "Variable respuesta: ", input$t_mas_y,
+            "\nAgrupacion: ", input$t_mas_g, "\n\n",
+            paste(capture.output(print(data.frame(grupo = names(medias),
+                                                  media = as.numeric(medias)),
+                                          row.names = FALSE)), collapse = "\n"),
+            "\n\n", r$texto)
+          code <- paste0("library(BioEstatR)\n",
+                         "# ANOVA de una via\n",
+                         "summary(aov(datos$", input$t_mas_y,
+                         " ~ as.factor(datos$", input$t_mas_g, ")))")
+        }
+      } else {
+        # No parametrico para una / dos / relacionadas
+        validate(need(identical(input$t_fuente, "datos"),
+                      "El metodo no parametrico requiere los datos en bruto. Elija 'Variables de los datos cargados'."))
+        if (identical(input$t_tipo, "una")) {
+          req(input$t_una_var)
+          validate(need(input$t_una_var %in% names(df), "Variable no valida."),
+                   need(is.numeric(df[[input$t_una_var]]),
+                        "La variable debe ser numerica."))
+          wt <- stats::wilcox.test(df[[input$t_una_var]],
+                                   mu = input$t_data_una_m0, conf.int = TRUE)
+          wt$data.name <- input$t_una_var
+          r <- capturar(print(wt))
+          r$texto <- paste0("# Wilcoxon (una muestra)\nVariable: ",
+                            input$t_una_var, "\n\n", r$texto)
+          code <- paste0("library(BioEstatR)\n",
+                         "# Wilcoxon (una muestra)\n",
+                         "wilcox.test(datos$", input$t_una_var,
+                         ", mu = ", num_fmt(input$t_data_una_m0),
+                         ", conf.int = TRUE)")
+        } else if (identical(input$t_tipo, "dos")) {
+          req(input$t_dos_y, input$t_dos_g)
+          validate(need(all(c(input$t_dos_y, input$t_dos_g) %in% names(df)),
+                        "Variables no validas."))
+          g <- droplevels(as.factor(df[[input$t_dos_g]]))
+          validate(need(nlevels(g) == 2,
+                        "La variable de agrupacion debe tener exactamente 2 niveles."))
+          r <- capturar(testwx(m = df[[input$t_dos_y]], grupos = g, grf = FALSE))
+          r$texto <- gsub("df[[input$t_dos_y]]", input$t_dos_y, r$texto, fixed = TRUE)
+          code <- paste0("library(BioEstatR)\n",
+                         "# Mann-Whitney / Wilcoxon (dos muestras independientes)\n",
+                         "testwx(m = datos$", input$t_dos_y,
+                         ", grupos = datos$", input$t_dos_g, ", grf = FALSE)")
+        } else {
+          req(input$t_rel_v1, input$t_rel_v2)
+          validate(need(all(c(input$t_rel_v1, input$t_rel_v2) %in% names(df)),
+                        "Variables no validas."),
+                   need(is.numeric(df[[input$t_rel_v1]]) &&
+                          is.numeric(df[[input$t_rel_v2]]),
+                        "Ambas variables deben ser numericas."),
+                   need(!identical(input$t_rel_v1, input$t_rel_v2),
+                        "Seleccione dos variables distintas."))
+          r <- capturar(testwx(m1 = df[[input$t_rel_v1]],
+                               m2 = df[[input$t_rel_v2]], par = TRUE, grf = FALSE))
+          r$texto <- gsub("df[[input$t_rel_v1]]", input$t_rel_v1, r$texto, fixed = TRUE)
+          r$texto <- gsub("df[[input$t_rel_v2]]", input$t_rel_v2, r$texto, fixed = TRUE)
+          code <- paste0("library(BioEstatR)\n",
+                         "# Wilcoxon (muestras apareadas)\n",
+                         "testwx(m1 = datos$", input$t_rel_v1,
+                         ", m2 = datos$", input$t_rel_v2,
+                         ", par = TRUE, grf = FALSE)")
+        }
+      }
+
+      ultimo$t_out <- r$texto
+      output$t_out <- renderText(r$texto)
+      ultimo$t_code <- code
+      output$t_code <- renderText(code)
+      return()
+    }
 
     if (estudio) {
       validate(
@@ -1616,27 +2094,50 @@ server <- function(input, output, session) {
     output$t_code <- renderText(code)
   })
 
-  # ---- Proporcion -----------------------------------------------------------
-  observeEvent(input$p_go, {
-    validate(
-      need(input$p_n >= 1, "El tamano muestral debe ser >= 1."),
-      need(input$p_x >= 0 && input$p_x <= input$p_n,
-           "Los exitos deben estar entre 0 y n."),
-      need(input$p_p0 > 0 && input$p_p0 < 1, "La proporcion H0 debe estar entre 0 y 1.")
-    )
-    r <- capturar(testp(x = input$p_x, n = input$p_n, p0 = input$p_p0,
-                        alfa = input$p_alfa))
-    ultimo$p_out <- r$texto
-    output$p_out <- renderText(r$texto)
-    output$p_code <- renderText({
-      ultimo$p_code <- (function() {
-      paste0("library(BioEstatR)\n",
-             "testp(x = ", input$p_x, ", n = ", input$p_n, ",\n",
-             "      p0 = ", input$p_p0, ", alfa = ", input$p_alfa, ")")
-      })()
-      ultimo$p_code
-    })
+  # ---- Grafico de comparacion de k grupos (ANOVA / Kruskal-Wallis) ----------
+  crear_grafico_k_grupos <- function(df, yvar, gvar) {
+    g <- droplevels(as.factor(df[[gvar]]))
+    ggplot2::ggplot(data.frame(y = df[[yvar]], g = g),
+                    ggplot2::aes(x = .data$g, y = .data$y, fill = .data$g)) +
+      ggplot2::geom_boxplot(alpha = 0.6) +
+      ggplot2::geom_jitter(width = 0.15, alpha = 0.5, color = "#003d7c") +
+      ggplot2::theme_classic() +
+      ggplot2::labs(title = "Comparacion de grupos", x = gvar, y = yvar) +
+      ggplot2::theme(legend.position = "none")
+  }
+
+  output$t_plot <- renderPlot({
+    req(input$t_tipo == "mas", input$t_mas_y, input$t_mas_g)
+    df <- datos()
+    validate(need(all(c(input$t_mas_y, input$t_mas_g) %in% names(df)),
+                  "Variables no validas."))
+    print(crear_grafico_k_grupos(df, input$t_mas_y, input$t_mas_g))
   })
+
+  descargar_grafico_k_grupos <- function(file, formato) {
+    df <- shiny::isolate(datos())
+    g <- crear_grafico_k_grupos(df, input$t_mas_y, input$t_mas_g)
+    if (formato == "png") {
+      ggplot2::ggsave(file, plot = g, width = 9, height = 5.5, dpi = 110)
+    } else {
+      ggplot2::ggsave(file, plot = g, width = 9, height = 5.5, device = "pdf")
+    }
+    invisible(NULL)
+  }
+
+  output$t_dl_plot_png <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_k_grupos_", format(Sys.time(), "%Y%m%d_%H%M"), ".png")
+    },
+    content = function(file) descargar_grafico_k_grupos(file, "png")
+  )
+
+  output$t_dl_plot_pdf <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_k_grupos_", format(Sys.time(), "%Y%m%d_%H%M"), ".pdf")
+    },
+    content = function(file) descargar_grafico_k_grupos(file, "pdf")
+  )
 
   # ---- Intervalos -----------------------------------------------------------
   observeEvent(input$ic_go, {
@@ -1726,6 +2227,152 @@ server <- function(input, output, session) {
     })
   })
 
+  # ---- Tablas RxC -----------------------------------------------------------
+
+  # Rejilla editable de frecuencias (datos agrupados): etiquetas de columna en
+  # la cabecera, etiqueta de fila + celdas numericas en cada fila.
+  output$ui_rxc_grid <- renderUI({
+    nr <- rxc_dim(input$rxc_nr)
+    nc <- rxc_dim(input$rxc_nc)
+
+    cabecera <- tags$tr(
+      tags$th(style = "width:6.5rem;", "Fila \\ Col."),
+      lapply(seq_len(nc), function(j) {
+        tags$th(textInput(paste0("rxc_cname_", j), NULL,
+                          value = isolate(input[[paste0("rxc_cname_", j)]]) %||%
+                            paste0("C", j),
+                          width = "100%"))
+      })
+    )
+
+    filas <- lapply(seq_len(nr), function(i) {
+      tags$tr(
+        tags$td(textInput(paste0("rxc_fname_", i), NULL,
+                          value = isolate(input[[paste0("rxc_fname_", i)]]) %||%
+                            paste0("F", i),
+                          width = "100%")),
+        lapply(seq_len(nc), function(j) {
+          tags$td(numericInput(paste0("rxc_cell_", i, "_", j), NULL,
+                               value = isolate(input[[paste0("rxc_cell_", i, "_", j)]]) %||% 0,
+                               min = 0, step = 1, width = "100%"))
+        })
+      )
+    })
+
+    tags$table(class = "table table-sm rxc-grid",
+               tags$thead(cabecera), tags$tbody(filas))
+  })
+
+  # Matriz de frecuencias construida desde la rejilla.
+  rxc_matriz_manual <- reactive({
+    nr <- rxc_dim(input$rxc_nr)
+    nc <- rxc_dim(input$rxc_nc)
+    m <- matrix(0, nrow = nr, ncol = nc)
+    for (i in seq_len(nr)) {
+      for (j in seq_len(nc)) {
+        v <- input[[paste0("rxc_cell_", i, "_", j)]]
+        m[i, j] <- if (is.null(v) || !is.finite(v)) 0 else as.numeric(v)
+      }
+    }
+    rownames(m) <- vapply(seq_len(nr), function(i) {
+      etiqueta(input[[paste0("rxc_fname_", i)]], paste0("F", i))
+    }, character(1))
+    colnames(m) <- vapply(seq_len(nc), function(j) {
+      etiqueta(input[[paste0("rxc_cname_", j)]], paste0("C", j))
+    }, character(1))
+    m
+  })
+
+  # Matriz activa segun el origen elegido (rejilla o variables del dataset).
+  rxc_matriz <- reactive({
+    if (identical(input$rxc_fuente, "datos")) {
+      req(input$rxc_fvar, input$rxc_cvar)
+      df <- datos()
+      validate(need(all(c(input$rxc_fvar, input$rxc_cvar) %in% names(df)),
+                    "Variables no validas."))
+      f <- droplevels(as.factor(df[[input$rxc_fvar]]))
+      cc <- droplevels(as.factor(df[[input$rxc_cvar]]))
+      as.matrix(table(f, cc))
+    } else {
+      rxc_matriz_manual()
+    }
+  })
+
+  # Vista previa con totales marginales.
+  output$rxc_preview <- renderTable({
+    m <- rxc_matriz()
+    con_totales <- cbind(m, Total = rowSums(m))
+    con_totales <- rbind(con_totales, Total = colSums(con_totales))
+    con_totales
+  }, rownames = TRUE, digits = 0)
+
+  observeEvent(input$rxc_go, {
+    m <- rxc_matriz()
+    nr <- nrow(m); nc <- ncol(m)
+
+    validate(
+      need(nr >= 2 && nc >= 2, "La tabla debe tener al menos 2 filas y 2 columnas."),
+      need(!(nr == 2 && nc == 2),
+           "Para una tabla 2x2 use la pesta\u00f1a 'Tablas 2x2', que ofrece ademas las medidas de asociacion (OR, RR)."),
+      need(all(m >= 0), "Las frecuencias no pueden ser negativas."),
+      need(sum(m) > 0, "Introduzca al menos una frecuencia mayor que cero."),
+      need(all(rowSums(m) > 0), "Hay filas con todos los valores a cero; elimine esas filas."),
+      need(all(colSums(m) > 0), "Hay columnas con todos los valores a cero; elimine esas columnas.")
+    )
+
+    tablas <- if (isTRUE(input$rxc_tablas)) c("E", "F", "S") else ""
+
+    if (identical(input$rxc_fuente, "datos")) {
+      df <- datos()
+      f <- droplevels(as.factor(df[[input$rxc_fvar]]))
+      cc <- droplevels(as.factor(df[[input$rxc_cvar]]))
+      r <- capturar(tablarxc(fvar = f, cvar = cc, tablas = tablas))
+      codigo <- paste0(
+        "library(BioEstatR)\n",
+        "tablarxc(fvar = ", code_var(df, input$rxc_fvar), ",\n",
+        "         cvar = ", code_var(df, input$rxc_cvar), ",\n",
+        "         tablas = ", deparse(tablas), ")")
+    } else {
+      r <- capturar(tablarxc(o = as.vector(t(m)), fnum = nr,
+                             fcat = rownames(m), ccat = colnames(m),
+                             tablas = tablas))
+      codigo <- paste0(
+        "library(BioEstatR)\n",
+        "# Frecuencias observadas, leidas por filas\n",
+        "tablarxc(o = c(", paste(as.vector(t(m)), collapse = ", "), "),\n",
+        "         fnum = ", nr, ",\n",
+        "         fcat = ", deparse(rownames(m)), ",\n",
+        "         ccat = ", deparse(colnames(m)), ",\n",
+        "         tablas = ", deparse(tablas), ")")
+    }
+
+    # Si el chi-cuadrado no es valido (frecuencias esperadas pequenas), se
+    # complementa con el test exacto de Fisher, valido tambien en tablas RxC.
+    texto <- r$texto
+    if (grepl("NO es v\u00e1lido|NO es valido", texto)) {
+      fr <- capturar(stats::fisher.test(m, simulate.p.value = (nr * nc > 25)))
+      if (fr$ok) {
+        texto <- paste0(
+          texto,
+          "\n------------------------------------------------------------\n",
+          "[!] El test chi-cuadrado NO es valido con estos datos.\n",
+          "    Se a\u00f1ade el test exacto de Fisher (bilateral):\n",
+          fr$texto,
+          "------------------------------------------------------------\n")
+        codigo <- paste0(
+          codigo,
+          "\n\n# El chi-cuadrado no es valido: test exacto de Fisher\n",
+          "fisher.test(matrix(c(", paste(as.vector(t(m)), collapse = ", "), "),\n",
+          "                   nrow = ", nr, ", byrow = TRUE))")
+      }
+    }
+
+    ultimo$rxc_out <- texto
+    output$rxc_out <- renderText(texto)
+    ultimo$rxc_code <- codigo
+    output$rxc_code <- renderText(codigo)
+  })
+
   # ---- Regresion ------------------------------------------------------------
   observeEvent(input$reg_go, {
     req(input$reg_y, input$reg_x)
@@ -1774,18 +2421,9 @@ server <- function(input, output, session) {
   })
 
   # ---- Grafico de regresion (dispersion + recta para rls; ROC para rlogits) ----
-  output$reg_plot <- renderPlot({
-    req(ultimo$reg_modelo, ultimo$reg_tipo_plot %in% c("rls", "rlogits"))
-    df <- datos()
-    yvar <- input$reg_y
-    xvar <- input$reg_x[1]
-    validate(
-      need(yvar %in% names(df) && xvar %in% names(df), "Variables no validas.")
-    )
-
-    if (identical(ultimo$reg_tipo_plot, "rlogits")) {
-      # --------------------------------- Curva ROC (regresion logistica) ----
-      modelo <- ultimo$reg_modelo
+  crear_grafico_regresion <- function(df, yvar, xvar, tipo, modelo) {
+    if (identical(tipo, "rlogits")) {
+      # Curva ROC (regresion logistica)
       prob <- predict(modelo, type = "response")
       y <- df[[yvar]]
       roc_obj <- pROC::roc(y, prob, quiet = TRUE)
@@ -1805,7 +2443,7 @@ server <- function(input, output, session) {
           labels = c("0.0", "0.25", "0.5", "0.75", "1.0")
         )
     } else {
-      # ------------------------------ rls: dispersion + recta de regresion ----
+      # rls: dispersion + recta de regresion
       ggplot2::ggplot(df,
                       ggplot2::aes(x = .data[[xvar]], y = .data[[yvar]])) +
         ggplot2::geom_point(color = "#003d7c", alpha = 0.7) +
@@ -1817,7 +2455,46 @@ server <- function(input, output, session) {
           x = xvar, y = yvar
         )
     }
+  }
+
+  output$reg_plot <- renderPlot({
+    req(ultimo$reg_modelo, ultimo$reg_tipo_plot %in% c("rls", "rlogits"))
+    df <- datos()
+    yvar <- input$reg_y
+    xvar <- input$reg_x[1]
+    validate(
+      need(yvar %in% names(df) && xvar %in% names(df), "Variables no validas.")
+    )
+    print(crear_grafico_regresion(df, yvar, xvar,
+                                  ultimo$reg_tipo_plot, ultimo$reg_modelo))
   })
+
+  # ---- Descarga de los graficos de regresion (PNG y PDF) --------------------
+  descargar_grafico_regresion <- function(file, formato) {
+    df <- shiny::isolate(datos())
+    g <- crear_grafico_regresion(df, input$reg_y, input$reg_x[1],
+                                 ultimo$reg_tipo_plot, ultimo$reg_modelo)
+    if (formato == "png") {
+      ggplot2::ggsave(file, plot = g, width = 9, height = 5.5, dpi = 110)
+    } else {
+      ggplot2::ggsave(file, plot = g, width = 9, height = 5.5, device = "pdf")
+    }
+    invisible(NULL)
+  }
+
+  output$reg_dl_plot_png <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_regresion_", format(Sys.time(), "%Y%m%d_%H%M"), ".png")
+    },
+    content = function(file) descargar_grafico_regresion(file, "png")
+  )
+
+  output$reg_dl_plot_pdf <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_regresion_", format(Sys.time(), "%Y%m%d_%H%M"), ".pdf")
+    },
+    content = function(file) descargar_grafico_regresion(file, "pdf")
+  )
 
   # ---- Tamano muestral ------------------------------------------------------
   observeEvent(input$n_go, {
@@ -1892,6 +2569,163 @@ server <- function(input, output, session) {
     output$n_code <- renderText(code)
   })
 
+  # ---- Supervivencia ---------------------------------------------------------
+  observeEvent(input$surv_go, {
+    req(input$surv_time, input$surv_event)
+    df <- datos()
+    validate(
+      need(input$surv_time %in% names(df),
+           paste0("La variable de tiempo '", input$surv_time,
+                  "' no existe en los datos cargados. ",
+                  "Si usa el dataset 'osteo', necesita BioEstatR >= 1.1.0 ",
+                  "(incluye 'tiempo_osteo' y 'evento_osteo').")),
+      need(input$surv_event %in% names(df),
+           paste0("La variable de evento '", input$surv_event,
+                  "' no existe en los datos cargados."))
+    )
+    validate(need(is.numeric(df[[input$surv_time]]),
+                  "La variable de tiempo debe ser numerica."))
+
+    tiempo <- df[[input$surv_time]]
+    evento <- tryCatch(como_binario(df[[input$surv_event]]),
+                       error = function(e) e)
+    validate(need(!inherits(evento, "error"),
+                  paste0("Variable de evento no valida: ",
+                         if (inherits(evento, "error")) conditionMessage(evento) else "")))
+    validate(
+      need(length(tiempo) == length(evento),
+           "El tiempo y el evento no tienen la misma longitud."),
+      need(sum(stats::complete.cases(cbind(tiempo, evento))) >= 2,
+           "Se necesitan al menos 2 observaciones completas (tiempo y evento sin valores faltantes).")
+    )
+
+    tipo <- input$surv_tipo
+    ev_code <- event_code(df, input$surv_event)
+
+    if (tipo %in% c("km", "na")) {
+      grupo <- NULL
+      grupo_code <- ""
+      if (!is.null(input$surv_group) && nzchar(input$surv_group)) {
+        grupo <- droplevels(as.factor(df[[input$surv_group]]))
+        grupo_code <- paste0(", group = ", code_var(df, input$surv_group))
+      }
+      r <- capturar(kaplan_meier(time = tiempo, event = evento, group = grupo,
+                                 metodo = tipo, figura = input$surv_figura,
+                                 grf = FALSE, alfa = input$surv_alfa,
+                                 decs = input$surv_decs))
+      code <- paste0("library(BioEstatR)\n",
+                     "kaplan_meier(time = ", code_var(df, input$surv_time), ",\n",
+                     "             event = ", ev_code,
+                     grupo_code, ",\n",
+                     "             metodo = \"", tipo,
+                     "\", figura = \"", input$surv_figura,
+                     "\", grf = TRUE, alfa = ",
+                     input$surv_alfa, ", decs = ", input$surv_decs, ")")
+    } else if (identical(tipo, "tabla_vida")) {
+      intervalo <- if (isTRUE(input$surv_intervalo > 0)) input$surv_intervalo else NULL
+      r <- capturar(tabla_vida(time = tiempo, event = evento, intervalo = intervalo,
+                               grf = FALSE, alfa = input$surv_alfa,
+                               decs = input$surv_decs))
+      code <- paste0("library(BioEstatR)\n",
+                     "tabla_vida(time = ", code_var(df, input$surv_time), ",\n",
+                     "           event = ", ev_code, ",\n",
+                     "           intervalo = ",
+                     if (is.null(intervalo)) "NULL" else intervalo, ",\n",
+                     "           grf = TRUE, alfa = ", input$surv_alfa,
+                     ", decs = ", input$surv_decs, ")")
+    } else {
+      req(input$surv_covars)
+      covars <- input$surv_covars
+      validate(
+        need(length(covars) > 0, "Seleccione al menos una variable explicativa."),
+        need(all(covars %in% names(df)), "Variables explicativas no validas.")
+      )
+      df_modelo <- df
+      df_modelo[[".evento."]] <- evento
+      form <- stats::as.formula(paste0(
+        "survival::Surv(", input$surv_time, ", .evento.) ~ ",
+        paste(covars, collapse = " + ")))
+      r <- capturar(rcox(form, data = df_modelo, plot = input$surv_plot_tipo,
+                         grf = FALSE, alfa = input$surv_alfa, decs = input$surv_decs))
+
+      es_factor <- is.factor(df[[input$surv_event]]) || is.character(df[[input$surv_event]])
+      ev_name <- if (es_factor) ".evento_" else input$surv_event
+      conv <- if (es_factor) paste0(
+        "# Convertir el evento a 0/1 (segundo nivel = evento)\n",
+        "datos$.evento_ <- as.integer(datos$", input$surv_event, ") - 1\n") else ""
+      code <- paste0("library(BioEstatR)\n", conv,
+                     "rcox(survival::Surv(", input$surv_time, ", ", ev_name, ") ~ ",
+                     paste(covars, collapse = " + "), ", data = datos,\n",
+                     "     plot = \"", input$surv_plot_tipo, "\", grf = TRUE, alfa = ",
+                     input$surv_alfa, ", decs = ", input$surv_decs, ")")
+    }
+
+    ultimo$surv_out <- r$texto
+    output$surv_out <- renderText(r$texto)
+    ultimo$surv_code <- code
+    output$surv_code <- renderText(code)
+  })
+
+  # ---- Grafico de supervivencia (se reajusta para dibujar las curvas) ----
+  output$surv_plot <- renderPlot({
+    req(ultimo$surv_out, input$surv_time, input$surv_event)
+    df <- datos()
+    validate(
+      need(input$surv_time %in% names(df), "Variable de tiempo no valida."),
+      need(input$surv_event %in% names(df), "Variable de evento no valida.")
+    )
+    dibujar_supervivencia(
+      df = df,
+      tiempo_var = input$surv_time,
+      evento_var = input$surv_event,
+      tipo = input$surv_tipo,
+      grupo_var = if (!is.null(input$surv_group)) input$surv_group else "",
+      intervalo = input$surv_intervalo,
+      covar_vars = if (!is.null(input$surv_covars)) input$surv_covars else NULL,
+      figura = input$surv_figura,
+      plot_tipo = input$surv_plot_tipo,
+      alfa = input$surv_alfa,
+      decs = input$surv_decs)
+  })
+
+  # ---- Descarga de los graficos de supervivencia (PNG y PDF) ----------------
+  descargar_grafico_supervivencia <- function(file, formato) {
+    df <- shiny::isolate(datos())
+    if (formato == "png") {
+      grDevices::png(file, width = 900, height = 600, res = 110)
+    } else {
+      grDevices::pdf(file, width = 10, height = 6.5)
+    }
+    on.exit(grDevices::dev.off(), add = TRUE)
+    dibujar_supervivencia(
+      df = df,
+      tiempo_var = input$surv_time,
+      evento_var = input$surv_event,
+      tipo = input$surv_tipo,
+      grupo_var = if (!is.null(input$surv_group)) input$surv_group else "",
+      intervalo = input$surv_intervalo,
+      covar_vars = if (!is.null(input$surv_covars)) input$surv_covars else NULL,
+      figura = input$surv_figura,
+      plot_tipo = input$surv_plot_tipo,
+      alfa = input$surv_alfa,
+      decs = input$surv_decs)
+    invisible(NULL)
+  }
+
+  output$surv_dl_plot_png <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_supervivencia_", format(Sys.time(), "%Y%m%d_%H%M"), ".png")
+    },
+    content = function(file) descargar_grafico_supervivencia(file, "png")
+  )
+
+  output$surv_dl_plot_pdf <- downloadHandler(
+    filename = function() {
+      paste0("BioEstatR_supervivencia_", format(Sys.time(), "%Y%m%d_%H%M"), ".pdf")
+    },
+    content = function(file) descargar_grafico_supervivencia(file, "pdf")
+  )
+
   # ---- Descargas ------------------------------------------------------------
   registrar_descarga <- function(id, titulo) {
     salida_id <- paste0(sub("_dl$", "", id), "_out")
@@ -1939,11 +2773,12 @@ server <- function(input, output, session) {
     c("freq_dl", "Tabla de frecuencias"),
     c("norm_dl", "Test de normalidad"),
     c("t_dl", "Comparacion de medias"),
-    c("p_dl", "Contraste de una proporcion"),
     c("ic_dl", "Estimacion por intervalo"),
     c("x2_dl", "Tabla 2x2"),
+    c("rxc_dl", "Tabla RxC"),
     c("mc_dl", "Test de McNemar"),
     c("reg_dl", "Modelo de regresion"),
+    c("surv_dl", "Analisis de supervivencia"),
     c("n_dl", "Tamano muestral")
   )) {
     registrar_descarga(par[1], par[2])
@@ -1982,6 +2817,59 @@ graf_normal <- function(x, nombre) {
   stats::qqnorm(x, main = paste("QQ-plot:", nombre), pch = 19,
                 col = "#0d6efd", cex = 0.8)
   stats::qqline(x, col = "#dc3545", lwd = 2)
+}
+
+# Convierte una variable binaria (numerica 0/1 o factor de 2 niveles) a 0/1.
+# El segundo nivel del factor se considera el evento (1).
+# IMPORTANTE: se conserva la longitud original (los NA se propagan como NA) para
+# que el vector de evento siga emparejado fila a fila con el de tiempo.
+como_binario <- function(v) {
+  if (is.numeric(v)) return(as.numeric(v))
+  v <- as.factor(v)
+  if (nlevels(droplevels(v)) != 2) stop("La variable de evento debe ser binaria.")
+  as.integer(v == levels(droplevels(v))[2])
+}
+
+# Expresion de codigo R para referenciar la variable de evento.
+event_code <- function(df, var) {
+  if (is.factor(df[[var]]) || is.character(df[[var]])) {
+    paste0("as.integer(datos$", var, ") - 1")
+  } else {
+    paste0("datos$", var)
+  }
+}
+
+# Dibuja el grafico de supervivencia en el dispositivo grafico activo.
+# La salida de texto (cat) de las funciones del paquete se descarta; solo
+# interesa el grafico. Se usa tanto en renderPlot como en las descargas.
+dibujar_supervivencia <- function(df, tiempo_var, evento_var, tipo,
+                                  grupo_var = "", intervalo = 0,
+                                  covar_vars = NULL, figura = "supervivencia",
+                                  plot_tipo = "both", alfa = 0.05, decs = 3) {
+  tiempo <- df[[tiempo_var]]
+  evento <- como_binario(df[[evento_var]])
+  capture.output({
+    if (tipo %in% c("km", "na")) {
+      grupo <- NULL
+      if (nzchar(grupo_var)) grupo <- droplevels(as.factor(df[[grupo_var]]))
+      kaplan_meier(time = tiempo, event = evento,
+                   group = grupo, metodo = tipo, figura = figura, grf = TRUE,
+                   alfa = alfa, decs = decs)
+    } else if (identical(tipo, "tabla_vida")) {
+      interv <- if (isTRUE(intervalo > 0)) intervalo else NULL
+      tabla_vida(time = tiempo, event = evento,
+                 intervalo = interv, grf = TRUE, alfa = alfa, decs = decs)
+    } else {
+      df_modelo <- df
+      df_modelo[[".evento."]] <- evento
+      form <- stats::as.formula(paste0(
+        "survival::Surv(", tiempo_var, ", .evento.) ~ ",
+        paste(covar_vars, collapse = " + ")))
+      rcox(form, data = df_modelo, plot = plot_tipo, grf = TRUE,
+           alfa = alfa, decs = decs)
+    }
+  })
+  invisible(NULL)
 }
 
 shinyApp(ui, server)
