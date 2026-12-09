@@ -533,12 +533,7 @@ cabecera_ugr <- div(
 barra_autor <- div(
   class = "ugr-subbar",
   tags$span(strong("Universidad de Granada"),
-            " \u2013 Dpto. de Estad\u00edstica, Investigaci\u00f3n Operativa y Ciencia de Datos. Unidad Docente de Bioestad\u00edstica, Facultad de Medicina."),
-  tags$span(class = "dot", " \u00b7 "),
-  tags$span("Autor: ", strong("Miguel \u00c1ngel Luque-Fern\u00e1ndez"), ", BSc Maths, MA, MSc Stats, MPH, PhD Epi."),
-  tags$span(class = "dot", " \u00b7 "),
-  tags$span("Coautores: Pedro Jes\u00fas Femia Marzo, Miguel \u00c1ngel Montero Alonso y ",
-            "Juan Manuel Melchor Rodr\u00edguez")
+            " \u2013 Dpto. de Estad\u00edstica, Investigaci\u00f3n Operativa y Ciencia de Datos. Unidad Docente de Bioestad\u00edstica, Facultad de Medicina.")
 )
 
 pie_ugr <- tags$footer(
@@ -777,17 +772,29 @@ ui <- navbarPage(
             "Una muestra" = "una",
             "Dos muestras independientes" = "dos",
             "Dos muestras relacionadas (medidas repetidas)" = "rel",
-            "Mas de dos muestras (ANOVA / Kruskal-Wallis)" = "mas"
+            "Mas de dos muestras (ANOVA / Kruskal-Wallis)" = "mas",
+            "Mas de dos muestras relacionadas (Friedman)" = "mas_rel"
           ),
           selected = "una"),
-        radioButtons("t_metodo", "Metodo de contraste",
-          choices = c(
-            "Parametrico (t de Student / ANOVA)" = "par",
-            "No parametrico (Wilcoxon / Kruskal-Wallis)" = "nopar"
-          ),
-          selected = "par"),
         conditionalPanel(
-          "input.t_tipo != 'mas'",
+          "input.t_tipo != 'mas_rel'",
+          radioButtons("t_metodo", "Metodo de contraste",
+            choices = c(
+              "Parametrico (t de Student / ANOVA)" = "par",
+              "No parametrico (Wilcoxon / Kruskal-Wallis)" = "nopar"
+            ),
+            selected = "par")
+        ),
+        conditionalPanel(
+          "input.t_tipo == 'mas_rel'",
+          p(class = "ayuda",
+            "Tres o mas medidas numericas sobre los mismos sujetos ",
+            "(cada fila es un sujeto; cada variable, una ocasion de medida). ",
+            "Prueba de Friedman (no parametrica)."),
+          uiOutput("ui_t_relmas_vars")
+        ),
+        conditionalPanel(
+          "input.t_tipo != 'mas' && input.t_tipo != 'mas_rel'",
           radioButtons("t_fuente", "Origen de los datos",
             choices = c(
               "Datos resumidos (manual)" = "manual",
@@ -1603,6 +1610,15 @@ server <- function(input, output, session) {
       selected = if ("grupo_edad" %in% cats) "grupo_edad" else cats[1])
   })
 
+  # ---- Selector para mas de dos muestras relacionadas (Friedman) ------------
+  output$ui_t_relmas_vars <- renderUI({
+    df <- datos()
+    num <- vars_num(df)
+    selectizeInput("t_relmas_vars", "Variables repetidas (3 o mas)",
+      choices = num, multiple = TRUE,
+      selected = if (length(num) >= 3) num[1:3] else num)
+  })
+
   # ---- Descriptiva ----------------------------------------------------------
   observeEvent(input$descr_go, {
     req(input$descr_vars)
@@ -1712,10 +1728,34 @@ server <- function(input, output, session) {
     delta <- if (estudio) input$t_delta else 0
 
     # ---- Mas de dos muestras (ANOVA / Kruskal-Wallis) o no parametrico --------
-    if (identical(input$t_tipo, "mas") || identical(input$t_metodo, "nopar")) {
+    if (identical(input$t_tipo, "mas") || identical(input$t_tipo, "mas_rel") ||
+        identical(input$t_metodo, "nopar")) {
       df <- datos()
 
-      if (identical(input$t_tipo, "mas")) {
+      if (identical(input$t_tipo, "mas_rel")) {
+        req(input$t_relmas_vars)
+        vars <- input$t_relmas_vars
+        validate(
+          need(length(vars) >= 3, "Seleccione al menos 3 variables (medidas repetidas)."),
+          need(all(vars %in% names(df)), "Variables no validas."),
+          need(all(sapply(df[vars], is.numeric)), "Todas las variables deben ser numericas.")
+        )
+        mat <- as.matrix(df[vars])
+        completos <- stats::complete.cases(mat)
+        validate(need(sum(completos) >= 3, "Se necesitan al menos 3 sujetos completos."))
+        ft <- stats::friedman.test(mat[completos, , drop = FALSE])
+        ft$data.name <- paste(vars, collapse = ", ")
+        r <- capturar(print(ft))
+        r$texto <- paste0(
+          "# Friedman (medidas repetidas, k >= 3 condiciones)\n",
+          "Sujetos completos: ", sum(completos), "\n\n", r$texto)
+        code <- paste0("library(BioEstatR)\n",
+                       "# Friedman (medidas repetidas)\n",
+                       "mat <- as.matrix(datos[, c(",
+                       paste0("\"", vars, "\"", collapse = ", "), ")])\n",
+                       "friedman.test(mat)")
+
+      } else if (identical(input$t_tipo, "mas")) {
         req(input$t_mas_y, input$t_mas_g)
         validate(
           need(all(c(input$t_mas_y, input$t_mas_g) %in% names(df)),
@@ -1768,6 +1808,7 @@ server <- function(input, output, session) {
                         "La variable debe ser numerica."))
           wt <- stats::wilcox.test(df[[input$t_una_var]],
                                    mu = input$t_data_una_m0, conf.int = TRUE)
+          wt$data.name <- input$t_una_var
           r <- capturar(print(wt))
           r$texto <- paste0("# Wilcoxon (una muestra)\nVariable: ",
                             input$t_una_var, "\n\n", r$texto)
@@ -1784,6 +1825,7 @@ server <- function(input, output, session) {
           validate(need(nlevels(g) == 2,
                         "La variable de agrupacion debe tener exactamente 2 niveles."))
           r <- capturar(testwx(m = df[[input$t_dos_y]], grupos = g, grf = FALSE))
+          r$texto <- gsub("df[[input$t_dos_y]]", input$t_dos_y, r$texto, fixed = TRUE)
           code <- paste0("library(BioEstatR)\n",
                          "# Mann-Whitney / Wilcoxon (dos muestras independientes)\n",
                          "testwx(m = datos$", input$t_dos_y,
@@ -1799,6 +1841,8 @@ server <- function(input, output, session) {
                         "Seleccione dos variables distintas."))
           r <- capturar(testwx(m1 = df[[input$t_rel_v1]],
                                m2 = df[[input$t_rel_v2]], par = TRUE, grf = FALSE))
+          r$texto <- gsub("df[[input$t_rel_v1]]", input$t_rel_v1, r$texto, fixed = TRUE)
+          r$texto <- gsub("df[[input$t_rel_v2]]", input$t_rel_v2, r$texto, fixed = TRUE)
           code <- paste0("library(BioEstatR)\n",
                          "# Wilcoxon (muestras apareadas)\n",
                          "testwx(m1 = datos$", input$t_rel_v1,
