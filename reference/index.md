@@ -56,6 +56,9 @@ Rutinas de estadistica descriptiva
   (Wilcoxon/Mann-Whitney) y apareadas (Wilcoxon)
 - [`testmcnemar()`](https://migariane.github.io/BioEstatR/reference/testmcnemar.md)
   : test de homogeneidad de dos proporciones apareadas (McNemar)
+- [`testfriedman()`](https://migariane.github.io/BioEstatR/reference/testfriedman.md)
+  : Test no parametrico de Friedman para mas de dos muestras
+  relacionadas (medidas repetidas)
 
 ## Modelos de regresion
 

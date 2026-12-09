@@ -2,6 +2,13 @@
 
 ## BioEstatR 1.1.0
 
+- `testfriedman`: nueva funcion para el contraste no parametrico de
+  Friedman con tres o mas muestras relacionadas (medidas repetidas sobre
+  los mismos sujetos). Informa el estadistico de Friedman, el W de
+  Kendall como tamano del efecto y, de forma opcional (`postxh = TRUE`),
+  las comparaciones por pares con Wilcoxon apareado y correccion de
+  Bonferroni. Usada en la pestana **Medias** de la aplicacion
+  interactiva Shiny (diseno “Muestras relacionadas”, 3 o mas variables).
 - Analisis de supervivencia. Tres nuevas funciones para datos de tiempo
   hasta el evento (con censura):
   - `kaplan_meier`: estimacion no parametrica de la supervivencia y de

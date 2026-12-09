@@ -37,7 +37,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.1.0" id="bioestatr-110">BioEstatR 1.1.0<a class="anchor" aria-label="anchor" href="#bioestatr-110"></a></h2>
-<ul><li>Analisis de supervivencia. Tres nuevas funciones para datos de tiempo hasta el evento (con censura):
+<ul><li>
+<code>testfriedman</code>: nueva funcion para el contraste no parametrico de Friedman con tres o mas muestras relacionadas (medidas repetidas sobre los mismos sujetos). Informa el estadistico de Friedman, el W de Kendall como tamano del efecto y, de forma opcional (<code>postxh = TRUE</code>), las comparaciones por pares con Wilcoxon apareado y correccion de Bonferroni. Usada en la pestana <strong>Medias</strong> de la aplicacion interactiva Shiny (diseno “Muestras relacionadas”, 3 o mas variables).</li>
+<li>Analisis de supervivencia. Tres nuevas funciones para datos de tiempo hasta el evento (con censura):
 <ul><li>
 <code>kaplan_meier</code>: estimacion no parametrica de la supervivencia y de la incidencia acumulada con dos estimadores seleccionables (argumento <code>metodo</code>): Kaplan-Meier (<code>"km"</code>, supervivencia e incidencia acumulada) y Aalen-Nelson (<code>"na"</code>, incidencia acumulada). Incluye la mediana de supervivencia, los intervalos de confianza de Greenwood y, con un factor de agrupacion, el contraste de rangos logaritmicos (log-rank), ademas de los graficos correspondientes.</li>
 <li>
