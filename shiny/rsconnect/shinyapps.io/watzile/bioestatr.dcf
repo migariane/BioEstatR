@@ -5,6 +5,7 @@ account: watzile
 server: shinyapps.io
 hostUrl: https://api.shinyapps.io/v1
 appId: 18504274
-bundleId: 12924571
+appGuid:
+bundleId: 12938349
 url: https://watzile.shinyapps.io/bioestatr/
 version: 1
