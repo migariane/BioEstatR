@@ -10,3 +10,4 @@ node_modules/
 *.tar.gz
 *.tgz
 *.zip
+/Meta/
