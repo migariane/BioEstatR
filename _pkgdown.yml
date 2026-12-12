@@ -2,6 +2,11 @@ url: https://migariane.github.io/BioEstatR/
 template:
   bootstrap: 5
 
+home:
+  links:
+  - text: DOI 10.5281/zenodo.25128246 (Zenodo)
+    href: https://doi.org/10.5281/zenodo.25128246
+
 reference:
 - title: Analisis descriptivo
   desc: Rutinas de estadistica descriptiva

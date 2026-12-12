@@ -5,6 +5,7 @@
 [![Aplicación interactiva](https://img.shields.io/badge/%E2%96%B6%20Abrir%20la%20aplicaci%C3%B3n%20interactiva-Shiny%20(online)-4c9f70?style=for-the-badge)](https://watzile.shinyapps.io/bioestatr/)
 [![Sitio web](https://img.shields.io/badge/Sitio-web%20del%20paquete-0d6efd?style=for-the-badge)](https://migariane.github.io/BioEstatR/)
 [![Libro](https://img.shields.io/badge/Libro-Matem%C3%A1tica%20Estad%C3%ADstica%20M%C3%A9dica%20con%20R-6f42c1?style=for-the-badge)](https://migariane.github.io/MatematicaEstadisticaMedicinaR/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25128246.svg)](https://doi.org/10.5281/zenodo.25128246)
 
 **Autores**:
 
@@ -26,6 +27,12 @@ Para información sobre **BioEstatR** visite: [https://migariane.github.io/BioE
 **https://watzile.shinyapps.io/bioestatr/**
 
 Interfaz gráfica que permite usar las rutinas de BioEstatR seleccionando opciones con el ratón — pensada para prácticas y para estudiantes que no programan. Incluye carga de datos propios (CSV/Excel), estadística descriptiva, normalidad, pruebas de medias (incluida la **prueba t para muestras relacionadas**), proporciones, intervalos de confianza, tablas 2×2, McNemar, regresión, **análisis de supervivencia** (Kaplan-Meier, tabla de vida y regresión de Cox) y **estudio de potencia y tamaño muestral** (`delta`). Permite ejecutar las pruebas t directamente sobre las variables de un `data.frame` cargado y descargar informes en Word. Identidad visual de la Universidad de Granada. El código de la aplicación está en [`shiny/`](shiny/).
+
+### Cómo citar
+
+Femia Marzo, P. y Luque Fernández, M. Á. *BioEstatR: Biostatistics Routines in R* (versión 1.1.0). Zenodo. [https://doi.org/10.5281/zenodo.25128246](https://doi.org/10.5281/zenodo.25128246)
+
+El DOI 10.5281/zenodo.25128246 apunta siempre a la última versión publicada en Zenodo.
 
 ## Introducción y Tutorial
 
