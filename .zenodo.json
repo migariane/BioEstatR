@@ -1,0 +1,32 @@
+{
+  "title": "BioEstatR: Biostatistics Routines in R",
+  "description": "<p>R package with routines that automate common biostatistical procedures for the health sciences: descriptive statistics, probability, inference, contingency tables, linear and logistic regression, survival analysis (Kaplan-Meier, life tables, Cox) and sample size. It ships with a Shiny application that runs every routine without writing code.</p><p>Package website: <a href=\"https://migariane.github.io/BioEstatR/\">https://migariane.github.io/BioEstatR/</a>. Shiny app: <a href=\"https://watzile.shinyapps.io/bioestatr/\">https://watzile.shinyapps.io/bioestatr/</a>.</p>",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Femia Marzo, Pedro",
+      "affiliation": "Departamento de Estadística e Investigación Operativa, Universidad de Granada"
+    },
+    {
+      "name": "Luque Fernández, Miguel Ángel",
+      "affiliation": "Departamento de Estadística e Investigación Operativa, Universidad de Granada"
+    }
+  ],
+  "license": "lgpl-3.0-only",
+  "keywords": [
+    "biostatistics",
+    "R",
+    "Shiny",
+    "health sciences",
+    "statistics education",
+    "survival analysis",
+    "regression"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://migariane.github.io/BioEstatR/",
+      "relation": "isDocumentedBy",
+      "resource_type": "publication-softwaredocumentation"
+    }
+  ]
+}
