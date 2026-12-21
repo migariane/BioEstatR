@@ -84,6 +84,7 @@
 - Pruebas de regresion (`testthat`) para las tres funciones nuevas,
   contrastadas contra `e1071`, `t.test`, `quantile`, `IQR` y
   `boxplot.stats`.
+- Testeado con distintos ejemplos.
 
 ### Aplicacion interactiva (Shiny)
 
